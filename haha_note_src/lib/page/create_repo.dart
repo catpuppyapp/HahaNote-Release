@@ -1154,7 +1154,7 @@ class _CreateRepoPageState extends MyPageState<CreateRepoPage> {
               setFormErr(e.toString());
             }
           },
-          child: Text(t.submit),
+          child: Text(t.save),
         )
       );
 
