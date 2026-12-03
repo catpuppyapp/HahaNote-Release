@@ -88,10 +88,10 @@ class CreateRepoPage extends StatefulWidget {
 
   // one value of `CreateRepoMode`
   final int mode;
-  // only useful for edit mode
-  final String repoPath;
+  // use it to edit a repo or init a repo
+  final String repoId;
 
-  const CreateRepoPage({super.key, required this.mode, this.repoPath = ''});
+  const CreateRepoPage({super.key, required this.mode, this.repoId = ''});
 
   @override
   State<CreateRepoPage> createState() => _CreateRepoPageState();
@@ -148,6 +148,9 @@ class _CreateRepoPageState extends MyPageState<CreateRepoPage> {
   AuthData? dropboxAuthData;
   // ai说这个key用全局的，方便通过key获取同一form的state，不清楚，先这么用了
   final _formKey = GlobalKey<FormState>();
+
+  RepoEntity? openedRepo;
+  bool localRepoPathReadOnly = false;
 
 
   @override
@@ -208,6 +211,8 @@ class _CreateRepoPageState extends MyPageState<CreateRepoPage> {
 
       clientName.text = "";
 
+      openedRepo = widget.repoId.isEmpty ? null : await Db.getRepo(widget.repoId);
+      localRepoPathReadOnly = false;
 
 
       if(widget.mode != CreateRepoMode.edit.value) {
@@ -242,12 +247,24 @@ class _CreateRepoPageState extends MyPageState<CreateRepoPage> {
     await initSelection();
 
     selectedRemoteType = SelectionItem.fromRemoteType(list.first);
+
+    // if create then upload a local dir or import then merge with a local dir,
+    // the localRepoPath should be the local dir, and not editable,
+    // because the path already related an opened repo, but the repo never inited,
+    // so is a invalid repo, now is initing it
+    // 如果创建然后上传本地目录或导入然后和本地目录合并，则localRepoPath应该不可编辑，
+    // 因为那个路径已经关联到一个打开的仓库，不过那个仓库没有初始化过，所以是无效仓库，
+    // 现在正是在初始化它
+    localRepoPath.text = openedRepo?.path ?? "";
+    if(localRepoPath.text.isNotEmpty) {
+      localRepoPathReadOnly = true;
+    }
   }
 
   Future<void> initRepoByPath() async {
     await initSelection();
 
-    final repoPath = widget.repoPath;
+    final repoPath = openedRepo?.path ?? "";
     // edit mode
     // 从路由参数中取出仓库path，查询，用仓库数据初始化页面（回显仓库数据）
     // 在路由创建此页面时传仓库id，不需要在这取，直接放到上级组件里，final变量，即可
@@ -432,8 +449,12 @@ class _CreateRepoPageState extends MyPageState<CreateRepoPage> {
       // 若是创建，检查 仓库/.haha_note 目录是否存在且非空；若是导入，检查仓库目录是否存在且非空
       final localRepoDataDirPath = Repo.getDataDirPathByRepoPath(repoPath.toString());
 
-      // 非编辑模式则检查本地路径，编辑模式不允许编辑本地路径，所以也不用检查
-      if(widget.mode != CreateRepoMode.edit.value) {
+      // 非编辑模式（即 创建或导入）且未打开仓库则检查本地路径是否已经存在于app数据库，避免重复创建
+      // 注：编辑模式不允许编辑本地路径，所以不用检查；
+      //    如果非编辑模式且已打开仓库非null，说明正在初始化一个本地目录，
+      //    初始化操作要么使用本地目录创建远程新仓库，要么将本地目录与远程仓库合并，
+      //    这时，本地仓库一定存在于app数据库，所以无需检测
+      if(widget.mode != CreateRepoMode.edit.value && openedRepo == null) {
         final existedRepo = await Db.getRepoByPath(repoPath.toUnixPathStr());
         if(existedRepo != null) {
           // 仓库之前已经添加过了，不能重复添加
@@ -1006,6 +1027,7 @@ class _CreateRepoPageState extends MyPageState<CreateRepoPage> {
         // 选择本地路径
         children.add(
           PathChooser(
+            readOnly: localRepoPathReadOnly,
             path: localRepoPath,
             textFieldLabel: t.localPath,
             showMsg: showMsg,
@@ -1055,7 +1077,7 @@ class _CreateRepoPageState extends MyPageState<CreateRepoPage> {
           )
         );
 
-        if(Platform.isAndroid) {
+        if(Platform.isAndroid && !localRepoPathReadOnly) {
           children.add(AppStorages(
             textController: localRepoPath,
             showMsg: showMsg,

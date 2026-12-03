@@ -370,6 +370,10 @@ class TranslationsZhCn with BaseTranslations<AppLocale, Translations> implements
 	@override String get smbSigning => '签名';
 	@override String get smbDomain => '域 (可选)';
 	@override String get smbShare => '共享名';
+	@override String get createThenUpload => '创建并上传';
+	@override String get createThenUploadDesc => '创建一个远程仓库，然后上传本地文件';
+	@override String get importThenMerge => '导入并合并';
+	@override String get importThenMergeDesc => '从远程仓库导入文件，然后与本地合并';
 }
 
 /// The flat map containing all translations for locale <zh-CN>.
@@ -712,6 +716,10 @@ extension on TranslationsZhCn {
 			'smbSigning' => '签名',
 			'smbDomain' => '域 (可选)',
 			'smbShare' => '共享名',
+			'createThenUpload' => '创建并上传',
+			'createThenUploadDesc' => '创建一个远程仓库，然后上传本地文件',
+			'importThenMerge' => '导入并合并',
+			'importThenMergeDesc' => '从远程仓库导入文件，然后与本地合并',
 			_ => null,
 		};
 	}

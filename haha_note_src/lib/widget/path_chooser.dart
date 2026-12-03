@@ -25,6 +25,7 @@ class PathChooser extends StatelessWidget {
   final String? Function(String? path, FileSystemEntityType?)? errIfCallerConsideredPathInvalid;
   final bool showFileChooserButton;
   final ValueChanged<String>? onFieldSubmitted;
+  final bool readOnly;
 
   const PathChooser({
     super.key,
@@ -40,6 +41,7 @@ class PathChooser extends StatelessWidget {
     required this.errIfCallerConsideredPathInvalid,
     required this.showFileChooserButton,
     this.onFieldSubmitted,
+    this.readOnly = false,
   });
 
   @override
@@ -50,12 +52,13 @@ class PathChooser extends StatelessWidget {
       children: [
         Expanded(
           child: MyTextFormField(
+            readOnly: readOnly,
             controller: path,
             decoration: InputDecoration(
               border: OutlineInputBorder(),
               labelText: textFieldLabel,
               // 打开文件夹选择器，选择路径
-              suffixIcon: showFileChooserButton ? IconButton(
+              suffixIcon: showFileChooserButton && !readOnly ? IconButton(
                 onPressed: () async {
                   try {
                     if(trueDirFalseFile) {

@@ -113,6 +113,8 @@ abstract class Db {
 
 
   static Future<RepoEntity?> getRepo(String repoId, {List<RepoEntity>? provideRepos}) async {
+    if(repoId.isEmpty) return null;
+
     final repos = provideRepos ?? await getRepos();
     for(final r in repos) {
       if(r.id == repoId) {
@@ -125,6 +127,8 @@ abstract class Db {
 
 
   static Future<RepoEntity?> getRepoByPath(String path, {List<RepoEntity>? provideRepos}) async {
+    if(path.isEmpty) return null;
+
     final repos = provideRepos ?? await getRepos();
     for(final r in repos) {
       if(r.path == path) {
@@ -215,6 +219,10 @@ abstract class Db {
       throw AppException("repo id already exists: ${repo.id}, err code: 15413989");
     }
 
+    if(repo.path.isEmpty) {
+      throw AppException("repo path is empty, err code: 11815532");
+    }
+
     // x 废弃）存储前先把路径规范化一下，会在路径分隔符转换成当前系统的格式，且移除末尾分隔符
     // x 例如：C:/abc\abc，和C:\abc\abc/，都会转换成  C:\abc\abc，
     // 但是不能百分百防止重复路径被存入数据库：因为盘符和路径的大小写会保持不变，例如 c:/aBc\abc，转换后会变成c:\aBc\abc
@@ -242,6 +250,14 @@ abstract class Db {
   }
 
   static Future<void> updateRepo(RepoEntity repo, {List<RepoEntity>? provideRepos}) async {
+    if(repo.id.isEmpty) {
+      throw AppException("repo id is empty, err code: 17505982");
+    }
+
+    if(repo.path.isEmpty) {
+      throw AppException("repo path is empty, err code: 17798258");
+    }
+
     final repos = provideRepos ?? await getRepos();
     if(await getRepo(repo.id, provideRepos: repos) == null) {
       throw AppException("repo doesn't exist: ${repo.id}, err code: 18682451");

@@ -330,5 +330,9 @@
   "smbSealEncryption": "Seal 加密 (SMB 3)",
   "smbSigning": "签名",
   "smbDomain": "域 (可选)",
-  "smbShare": "共享名"
+  "smbShare": "共享名",
+  "createThenUpload": "创建并上传",
+  "createThenUploadDesc": "创建一个远程仓库，然后上传本地文件",
+  "importThenMerge": "导入并合并",
+  "importThenMergeDesc": "从远程仓库导入文件，然后与本地合并"
 }

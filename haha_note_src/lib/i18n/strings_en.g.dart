@@ -1037,6 +1037,18 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// en: 'Share Name'
 	String get smbShare => 'Share Name';
+
+	/// en: 'Create then Upload'
+	String get createThenUpload => 'Create then Upload';
+
+	/// en: 'Create a remote repo, then upload local files'
+	String get createThenUploadDesc => 'Create a remote repo, then upload local files';
+
+	/// en: 'Import Then Merge'
+	String get importThenMerge => 'Import Then Merge';
+
+	/// en: 'Import files from a remote repo, then merge with local'
+	String get importThenMergeDesc => 'Import files from a remote repo, then merge with local';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -1379,6 +1391,10 @@ extension on Translations {
 			'smbSigning' => 'Signing',
 			'smbDomain' => 'Domain (Optional)',
 			'smbShare' => 'Share Name',
+			'createThenUpload' => 'Create then Upload',
+			'createThenUploadDesc' => 'Create a remote repo, then upload local files',
+			'importThenMerge' => 'Import Then Merge',
+			'importThenMergeDesc' => 'Import files from a remote repo, then merge with local',
 			_ => null,
 		};
 	}

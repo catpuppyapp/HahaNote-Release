@@ -330,5 +330,9 @@
   "smbSealEncryption": "Seal Encryption (SMB 3)",
   "smbSigning": "Signing",
   "smbDomain": "Domain (Optional)",
-  "smbShare": "Share Name"
+  "smbShare": "Share Name",
+  "createThenUpload": "Create then Upload",
+  "createThenUploadDesc": "Create a remote repo, then upload local files",
+  "importThenMerge": "Import then Merge",
+  "importThenMergeDesc": "Import files from a remote repo, then merge with local"
 }

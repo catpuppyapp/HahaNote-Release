@@ -7,6 +7,7 @@ class MyTextFormField extends StatelessWidget {
   final InputDecoration? decoration;
   final FormFieldValidator<String>? validator;
   final ValueChanged<String>? onFieldSubmitted;
+  final bool readOnly;
 
   const MyTextFormField({
     super.key,
@@ -15,11 +16,13 @@ class MyTextFormField extends StatelessWidget {
     this.decoration = const InputDecoration(),
     this.validator,
     this.onFieldSubmitted,
+    this.readOnly = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return TextFormField(
+      readOnly: readOnly,
       controller: controller,
       obscureText: obscureText,
       decoration: decoration,

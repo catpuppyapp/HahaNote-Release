@@ -431,14 +431,20 @@ class MyAppState extends State<MyApp> {
           // 4. Finally if all else fails onUnknownRoute is called.
 
           routes: <String, WidgetBuilder> {
-            Cons.routeRepoCreate: (BuildContext bc) => CreateRepoPage(mode: CreateRepoMode.create.value),
+            Cons.routeRepoCreate: (BuildContext bc) {
+              final args = ModalRoute.of(bc)!.settings.arguments as Map;
+              return CreateRepoPage(mode: CreateRepoMode.create.value, repoId: args['repoId'] ?? '');
+            },
+            Cons.routeRepoImport: (BuildContext bc) {
+              final args = ModalRoute.of(bc)!.settings.arguments as Map;
+              return CreateRepoPage(mode: CreateRepoMode.import.value, repoId: args['repoId'] ?? '');
+            },
 
             Cons.routeRepoEdit: (BuildContext bc) {
               final args = ModalRoute.of(bc)!.settings.arguments as Map;
-              return CreateRepoPage(mode: CreateRepoMode.edit.value, repoPath: args['repoPath']);
+              return CreateRepoPage(mode: CreateRepoMode.edit.value, repoId: args['repoId'] ?? '');
             },
 
-            Cons.routeRepoImport: (BuildContext bc) => CreateRepoPage(mode: CreateRepoMode.import.value),
 
             Cons.routeEditorOpen: (BuildContext bc) {
               final args = ModalRoute.of(bc)!.settings.arguments as Map;
@@ -1465,7 +1471,7 @@ class _MyHomePageState extends MyPageState<MyHomePage> {
     await Navigator.pushNamed(
       context,
       Cons.routeRepoEdit,
-      arguments: {"repoPath": openedRepo?.path ?? ""},
+      arguments: {"repoId": openedRepo?.id},
     );
 
     // 重新加载仓库信息
@@ -1589,6 +1595,42 @@ class _MyHomePageState extends MyPageState<MyHomePage> {
                 Center(child: SelectableText(openRepoErrMsg, style: TextStyle(color: UI.getColorErr()),)),
 
                 const SizedBox(height: 20),
+                getPaddingForButton(
+                  child: getWideButton(
+                      context,
+                      t.createThenUpload,
+                      secondLineText: t.createThenUploadDesc,
+                      onPressed: () async {
+                        await Navigator.pushNamed(
+                          context,
+                          Cons.routeRepoCreate,
+                          arguments: {"repoId": openedRepo?.id},
+                        );
+
+                        // 从创建仓库页面返回后，重载页面(包含仓库列表)
+                        await loadHome();
+                      }
+                  ),
+                ),
+                const SizedBox(height: 24),
+                getPaddingForButton(
+                  child: getWideButton(
+                      context,
+                      t.importThenMerge,
+                      secondLineText: t.importThenMergeDesc,
+                      onPressed: () async {
+                        await Navigator.pushNamed(
+                          context,
+                          Cons.routeRepoImport,
+                          arguments: {"repoId": openedRepo?.id},
+                        );
+
+                        // 从创建仓库页面返回后，重载页面(包含仓库列表)
+                        await loadHome();
+                      }
+                  ),
+                ),
+                const SizedBox(height: 24),
                 getPaddingForButton(
                   child: getWideButton(
                     context,
