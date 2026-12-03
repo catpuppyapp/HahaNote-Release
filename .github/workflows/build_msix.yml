@@ -56,7 +56,7 @@ jobs:
       - name: Upload
         uses: actions/upload-artifact@v7
         with:
-          name: windows_bundle
+          name: msix_windows_bundle
           path: ${{ github.workspace }}/haha_note_src/build/windows/x64/runner/Release/*.msix
           retention-days: 15
 
