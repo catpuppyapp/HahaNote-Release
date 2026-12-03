@@ -156,6 +156,7 @@ dev_dependencies:
   flutter_launcher_icons: ^0.14.4
   integration_test:
     sdk: flutter
+  msix: ^3.18.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -227,3 +228,13 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+
+msix_config:
+  display_name: HahaNote
+  publisher_display_name: Bandeapart1964
+  identity_name: Bandeapart1964.com.catpuppyapp.hahanote
+  logo_path: assets/icon/icon.png
+  capabilities: internetClientServer
+  publisher: CN=31D0893C-577B-4F93-AA40-FC0843592C26
+  store: true
