@@ -1095,7 +1095,13 @@ class _MyHomePageState extends MyPageState<MyHomePage> {
       futureFunctionPool(tasks, max: 3, eagerError: false, onFinally: () => unlockGlobalLock(19849966));
     }catch(e, st) {
       App.logger.debug(_TAG, "loading repos status err: $e\n$st");
-      showMsgLong("loading repos status err: $e");
+
+      // click refresh or close repo when sync will throw this exception,
+      // but actually is fine, just wait task done, then manually refresh is ok
+      // 点刷新或在同步未完成时关仓库会抛此异常，但问题不大，等任务结束，手动刷新页面就ok
+      if(e is! GlobalLockLockErr) {
+        showMsgLong("loading repos status err: $e");
+      }
     }finally {
       // 无任务执行，直接释放锁
       if(tasks.isEmpty) {
