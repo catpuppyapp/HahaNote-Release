@@ -408,7 +408,7 @@ class _CreateRepoPageState extends MyPageState<CreateRepoPage> {
   }
 
 
-  Future<void> submit() async {
+  Future<void> submit({final bool testRemote = true}) async {
     // 如果类型是edit，则不允许取消，因为任务很短，只改本地文件，
     // 不允许取消时将“已取消”设为真，即可
     bool taskCanceled = widget.mode == CreateRepoMode.edit.value;
@@ -519,41 +519,44 @@ class _CreateRepoPageState extends MyPageState<CreateRepoPage> {
         return;
       }
 
-      bool repoExistsCheckPassed = false;
+      // 检测remote是否能用，仓库是否存在等
+      if(testRemote) {
+        bool repoExistsCheckPassed = false;
 
-      // 这里只是用来检测，仓库还没创建，这时，packMaxLen是多少其实都无所谓，所以随便传个全局值即可
-      await remote.doInit(tempDir, packMaxLen: SyncConfig.getConfig().packFileMaxLenInBytes, onReady: (remote) async {
-        // 2个结果，3种可能：
-        // 1. true，一定存在
-        // 2. false，不存在
-        // 3. false，remote不可用，出错，所以返回false（后面会调用 `remote.throwIfAnythingWrong()` 来排除这种情况）
-        if(widget.mode == CreateRepoMode.create.value) {
-          // 若创建，远程路径不能存在
-          if(await remote.isRepoExists()) {
-            remoteRepoPathErr = t.remotePathAlreadyExists;
-            return false;
-          }
-        }else if(widget.mode == CreateRepoMode.import.value) {
-          // 若导入，远程路径必须存在
-          if(!await remote.isRepoExists()) {
-            remoteRepoPathErr = t.remotePathDoesntExist;
-            return false;
-          }
-        }  // else 编辑模式，不需要检查远程路径是否存在，若有问题，仓库会不能用，用户可重新编辑
+        // 这里只是用来检测，仓库还没创建，这时，packMaxLen是多少其实都无所谓，所以随便传个全局值即可
+        await remote.doInit(tempDir, packMaxLen: SyncConfig.getConfig().packFileMaxLenInBytes, onReady: (remote) async {
+          // 2个结果，3种可能：
+          // 1. true，一定存在
+          // 2. false，不存在
+          // 3. false，remote不可用，出错，所以返回false（后面会调用 `remote.throwIfAnythingWrong()` 来排除这种情况）
+          if(widget.mode == CreateRepoMode.create.value) {
+            // 若创建，远程路径不能存在
+            if(await remote.isRepoExists()) {
+              remoteRepoPathErr = t.remotePathAlreadyExists;
+              return false;
+            }
+          }else if(widget.mode == CreateRepoMode.import.value) {
+            // 若导入，远程路径必须存在
+            if(!await remote.isRepoExists()) {
+              remoteRepoPathErr = t.remotePathDoesntExist;
+              return false;
+            }
+          }  // else 编辑模式，不需要检查远程路径是否存在，若有问题，仓库会不能用，用户可重新编辑
 
-        repoExistsCheckPassed = true;
+          repoExistsCheckPassed = true;
 
-        return true;
-      });
+          return true;
+        });
 
-      // 仓库是否存在的检测未通过
-      if(!repoExistsCheckPassed) {
-        return;
+        // 仓库是否存在的检测未通过
+        if(!repoExistsCheckPassed) {
+          return;
+        }
+
+
+        // 若remote不可用，抛异常
+        await remote.throwIfAnythingWrong(tempDir);
       }
-
-
-      // 若remote不可用，抛异常
-      await remote.throwIfAnythingWrong(tempDir);
 
 
       // 创建仓库，写入数据库，设置当前创建的仓库为活跃，跳转到仓库页面
@@ -1179,6 +1182,27 @@ class _CreateRepoPageState extends MyPageState<CreateRepoPage> {
           child: Text(t.save),
         )
       );
+
+      if(widget.mode == CreateRepoMode.edit.value) {
+        children.add(SizedBox(height: UI.verticalHeight));
+
+        children.add(
+          ElevatedButton(
+            onPressed: () async {
+              // 点击先清空form错误，之后提交时若有错，会重新设置
+              setFormErr('');
+
+              try {
+                await submit(testRemote: false);
+              }catch(e, st) {
+                App.logger.debug(_TAG, "submit form err: $e\n$st");
+                setFormErr(e.toString());
+              }
+            },
+            child: Text(t.saveWithoutTest),
+          )
+        );
+      }
 
       // 在提交按钮下面，显示连接服务器失败啊，验证主密码失败啊，之类的错误
       if(formErr.isNotEmpty) {
