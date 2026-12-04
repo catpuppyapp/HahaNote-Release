@@ -629,8 +629,11 @@ class _CreateRepoPageState extends MyPageState<CreateRepoPage> {
           }
 
           // 写入仓库到数据库
-          final repoEntity = RepoEntity.fromFilePath(repoPath);
-          await Db.saveRepoThenSetOpened(repoEntity);
+          // 如果openedRepo == null，直接从仓库列表新建或导入，需要在app的db创建仓库；
+          // 如果openedRepo != null，仓库已经打开，然后新建或导入远程仓库，不需要在app的db创建仓库，只需在返回后刷新页面即可
+          if(openedRepo == null) {
+            await Db.saveRepoThenSetOpened(RepoEntity.fromFilePath(repoPath));
+          }
 
           // 如果有冲突，显示个提示
           if(syncResult.result.conflictsCount > 0) {
