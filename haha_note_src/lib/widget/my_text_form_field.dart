@@ -28,7 +28,11 @@ class MyTextFormField extends StatelessWidget {
       decoration: decoration,
       validator: validator,
       errorBuilder: (bctx, value) {
-        return SelectableText(value);
+        return Container(
+          color: Colors.red,
+          padding: const EdgeInsets.all(2),
+          child: SelectableText(value, style: const TextStyle(color: Colors.white))
+        );
       },
       onFieldSubmitted: onFieldSubmitted,
     );
