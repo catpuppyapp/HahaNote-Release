@@ -41,13 +41,13 @@ const _TAG = "create_repo.dart";
 const _defaultRepoName = "haha_repo";
 
 class CreateRepoMode {
-  int value;
+  final int value;
 
-  CreateRepoMode(this.value);
+  const CreateRepoMode(this.value);
 
-  static final create = CreateRepoMode(1);
-  static final edit = CreateRepoMode(2);
-  static final import = CreateRepoMode(3);
+  static const create = CreateRepoMode(1);
+  static const edit = CreateRepoMode(2);
+  static const import = CreateRepoMode(3);
 
   static bool isUnknownMode(int mode) => mode != create.value && mode != import.value && mode != edit.value ;
 
@@ -1104,33 +1104,28 @@ class _CreateRepoPageState extends MyPageState<CreateRepoPage> {
             }
           )
         );
-        children.add(SizedBox(height: UI.verticalHeight));
-        children.add(
-          MyTextFormField(
-            controller: confirmMasterPass,
-            obscureText: true,
-            decoration: InputDecoration(border: OutlineInputBorder(), labelText: t.confirmMasterPassword),
-            validator: (value) {
-              if(confirmMasterPass.text != masterPass.text) {
-                return t.masterPasswordDidntMatch;
+
+        if(widget.mode == CreateRepoMode.create.value) {
+          children.add(SizedBox(height: UI.verticalHeight));
+          children.add(
+            MyTextFormField(
+              controller: confirmMasterPass,
+              obscureText: true,
+              decoration: InputDecoration(border: OutlineInputBorder(), labelText: t.confirmMasterPassword),
+              validator: (value) {
+                if(confirmMasterPass.text != masterPass.text) {
+                  return t.masterPasswordDidntMatch;
+                }
+
+                return null;
               }
-              
-              return null;
-            }
-          )
-        );
+            )
+          );
 
-        children.add(SizedBox(height: 5));
+          children.add(SizedBox(height: 5));
 
-        children.add(
-          Row(
-            children: [
-              Expanded(
-                child: SelectableText(t.masterPasswordNote)
-              )
-            ],
-          )
-        );
+          children.add(Row(children: [Expanded(child: SelectableText(t.masterPasswordNote))]));
+        }
       }
 
       children.add(SizedBox(height: UI.verticalHeight+20));
