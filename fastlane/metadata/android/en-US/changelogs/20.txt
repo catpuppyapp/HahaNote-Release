@@ -1,0 +1,2 @@
+- supports edit repo config without connection test
+- supports init a dir as a repo when opened a non-repo dir
