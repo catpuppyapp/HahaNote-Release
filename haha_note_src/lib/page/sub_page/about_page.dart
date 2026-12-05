@@ -151,6 +151,21 @@ class _AboutPageState extends State<AboutPage> {
         ),
 
         ListTile(
+          leading: const Icon(Icons.account_box),
+          title: Text("X (Twitter)"),
+          subtitle: Text(twitterUrl),
+          onTap: () => _launchUrl(twitterUrl),
+        ),
+
+        ListTile(
+          leading: const Icon(Icons.video_library),
+          title: Text("YouTube"),
+          subtitle: Text(youtubeUrl),
+          onTap: () => _launchUrl(youtubeUrl),
+        ),
+
+
+        ListTile(
           leading: const Icon(Icons.bug_report),
           title: Text(t.reportBug),
           subtitle: Text(widget.reportBugUrl),
