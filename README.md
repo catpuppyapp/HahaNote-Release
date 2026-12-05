@@ -4,7 +4,9 @@
 
 ### Download
 [Github Releases (Android/Linux/Windows)](https://github.com/catpuppyapp/HahaNote-Release/releases)
+
 [IzzyOnDroid (Android only)](https://apt.izzysoft.de/fdroid/index/apk/com.catpuppyapp.hahanote)
+
 [Microsoft Store (Windows only)](https://apps.microsoft.com/store/detail/9NL69M3XKV08)
 
 
