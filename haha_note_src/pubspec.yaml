@@ -238,3 +238,4 @@ msix_config:
   capabilities: internetClientServer
   publisher: CN=31D0893C-577B-4F93-AA40-FC0843592C26
   store: true
+  languages: en-US, zh-CN
