@@ -64,7 +64,7 @@ Future<void> showChangelogDialog(BuildContext context, {required Future<void> Fu
 
 Future<void> showChangeLogDialogIfNeed(BuildContext context) async {
   final savedAppVer = await Db.getAppVer();
-  final currentAppVer = AppInfo.version;
+  final currentAppVer = AppInfo.buildNumber;
   if(savedAppVer != currentAppVer) {
     if(!context.mounted) return;
 
