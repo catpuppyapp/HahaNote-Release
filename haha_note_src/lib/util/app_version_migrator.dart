@@ -60,7 +60,7 @@ Future<void> _migrateAnyVersionTo21() async {
 
   await Fs.copyOrMovePath(
     oldAppDataDirPath,
-    newAppDataDirPath,
+    Directory(newAppDataDirPath).parent.absolute.path,
     isCopy: true, // set to true，迁移完成后统一删除，若false，会拷一个删一个
     useCopyThenDelInsteadOfRename: true,
     existsTargetFileHandler: (srcPath, targetPath) async {
