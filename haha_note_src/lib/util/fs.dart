@@ -1,16 +1,16 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:hahanote_app/config/portable.dart';
 import 'package:hahanote_app/hahanote_lib_sync/app.dart';
 import 'package:hahanote_app/hahanote_lib_sync/exception/exception.dart';
 import 'package:hahanote_app/hahanote_lib_sync/storage/files/file_path.dart';
 import 'package:hahanote_app/hahanote_lib_sync/storage/temp/temp_dir.dart';
 import 'package:hahanote_app/hahanote_lib_sync/storage/utils.dart';
 import 'package:hahanote_app/hahanote_lib_sync/utils.dart';
-import 'package:hahanote_app/config/portable.dart';
 import 'package:hahanote_app/util/byte_count.dart' show ByteCountingSink;
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart' show getTemporaryDirectory, getApplicationDocumentsDirectory;
+import 'package:path_provider/path_provider.dart' show getTemporaryDirectory, getApplicationDocumentsDirectory, getApplicationSupportDirectory;
 
 import '../hahanote_lib_sync/pair.dart';
 
@@ -386,10 +386,22 @@ abstract class Fs {
   }
 
   static Future<String> getAppDataDirPath() async {
+    // windows下是AppData\Roaming\app包名；安卓下是app私有目录/data/data/包名/files
+    final base = isPortableMode ? await getPortableAppDataDir() : await getApplicationSupportDirectory();
+    // base/haha_note
+    return await _createAppDataDir(base);
+  }
+
+  static Future<String> getOldAppDataDirPath() async {
     // windows下是我的文档；安卓下是app私有目录/data/data/包名/app_flutter
-    final docDir = isPortableMode ? await getPortableAppDataDir() : await getApplicationDocumentsDirectory();
+    final base = isPortableMode ? await getPortableAppDataDir() : await getApplicationDocumentsDirectory();
     // 我的文档/haha_note
-    final appDataDir = Directory(p.join(docDir.absolute.path, "haha_note"));
+    return await _createAppDataDir(base);
+  }
+
+  static Future<String> _createAppDataDir(Directory base) async {
+    // 我的文档/haha_note
+    final appDataDir = Directory(p.join(base.absolute.path, "haha_note"));
     await appDataDir.create(recursive: true);
     return appDataDir.absolute.path;
   }

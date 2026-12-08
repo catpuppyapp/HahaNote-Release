@@ -47,6 +47,7 @@ import 'package:hahanote_app/ui/app_layout_observer.dart';
 import 'package:hahanote_app/ui/my_fonts.dart';
 import 'package:hahanote_app/ui/ui.dart';
 import 'package:hahanote_app/util/app_info.dart';
+import 'package:hahanote_app/util/app_version_migrator.dart';
 import 'package:hahanote_app/util/dir_util.dart';
 import 'package:hahanote_app/util/fs.dart';
 import 'package:hahanote_app/util/hardware_key_util.dart';
@@ -128,6 +129,7 @@ Future<void> main() async {
   // BEGIN: init
   // await RustLib.init();
   initPortableMode();
+  await updateAppVerAndMigrateIfNeeded();
   // 先初始化一下，让Logger能用，config初始化后会再次初始化logger为配置文件中的日志等级
   await initSyncLibAndLog();
   initLibs();
