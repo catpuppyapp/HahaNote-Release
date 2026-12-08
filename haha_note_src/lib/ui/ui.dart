@@ -62,6 +62,7 @@ abstract class UI {
   static const listPaddingOnlyBottom = EdgeInsets.only(bottom: bottomBarContainerBottomPadding);
 
   static const defaultCheckboxDescPadding = EdgeInsets.only(top: 2, bottom: 26, left: 26, right: 26);
+  static const paddingForWideButton = EdgeInsets.symmetric(horizontal: 24);
   // static Future<void> init() async {
   //   await initTheme();
   //   await initToast();

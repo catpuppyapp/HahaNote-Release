@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import '../constants/cons.dart';
 import '../i18n/strings.g.dart';
 
-Widget getPaddingForButton({required Widget child}) {
+Widget getPaddingForWideButton({required Widget child}) {
   return Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 24.0),
+    padding: UI.paddingForWideButton,
     child: SizedBox(
       width: double.infinity,
       height: 48,

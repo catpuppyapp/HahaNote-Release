@@ -1330,7 +1330,7 @@ class _MyHomePageState extends MyPageState<MyHomePage> {
 
     return [
       const SizedBox(height: 20),
-      getPaddingForButton(
+      getPaddingForWideButton(
         child: getWideButton(
           context,
           repoSyncing ? t.cancel : t.sync,
@@ -1355,7 +1355,7 @@ class _MyHomePageState extends MyPageState<MyHomePage> {
         ),
       ),
       const SizedBox(height: 10),
-      getPaddingForButton(
+      getPaddingForWideButton(
         child: InkWell(
           onTap: () {
             Dialogs.showCopyDialog(
@@ -1606,7 +1606,7 @@ class _MyHomePageState extends MyPageState<MyHomePage> {
                 if(openRepoErrException is! RepositoryNotInitializedException) Center(child: SelectableText(openRepoErrMsg, style: TextStyle(color: UI.getColorErr()))),
 
                 const SizedBox(height: 20),
-                getPaddingForButton(
+                getPaddingForWideButton(
                   child: getWideButton(
                     context,
                     t.create,
@@ -1623,9 +1623,14 @@ class _MyHomePageState extends MyPageState<MyHomePage> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                Center(child: SelectableText(t.createThenUploadDesc)),
+                Center(
+                  child: Padding(
+                    padding: UI.paddingForWideButton,
+                    child: SelectableText(t.createThenUploadDesc),
+                  ),
+                ),
                 const SizedBox(height: 40),
-                getPaddingForButton(
+                getPaddingForWideButton(
                   child: getWideButton(
                     context,
                     t.import,
@@ -1642,7 +1647,12 @@ class _MyHomePageState extends MyPageState<MyHomePage> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                Center(child: SelectableText(t.importThenMergeDesc)),
+                Center(
+                  child: Padding(
+                    padding: UI.paddingForWideButton,
+                    child: SelectableText(t.importThenMergeDesc),
+                  ),
+                ),
                 // const SizedBox(height: 24),
                 // getPaddingForButton(
                 //   child: getWideButton(
