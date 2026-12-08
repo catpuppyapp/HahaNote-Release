@@ -6,8 +6,11 @@ import 'package:hahanote_app/hahanote_lib_sync/utils.dart';
 abstract class App {
   static bool _inited = false;
   static bool devModeOn = false;
+
+  // 未调用init之前，两个logger行为一样，都是调用print打印日志；init之后，logger会记录到文件
   static final Log logger = logInstance;
   static final Log printLogger = printLogInstance;
+
   // after open source, remove account system, due to it waste my money
   static const bool accountSystemEnabled = false;
 
@@ -40,6 +43,7 @@ abstract class App {
 
     App.devModeOn = devModeOn;
 
+    // 初始化文件logger
     final logger2 = logger;
     if(logger2 is DefaultLog) {
       logger2.logLevel = LogLevel.isValid(logLevel) ? logLevel : LogLevel.warn;

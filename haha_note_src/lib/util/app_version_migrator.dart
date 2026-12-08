@@ -17,7 +17,7 @@ Future<void> updateAppVerAndMigrateIfNeeded() async {
     oldAppVer = int.tryParse(appVerFile.readAsStringSync()) ?? 0;
   }catch(e) {
     oldAppVer = 0;
-    App.printLogger.debug(_TAG, "updateAppVerAndMigrateIfNeeded: will assume former app version is 0, since read appVer file err: $e");
+    App.logger.debug(_TAG, "updateAppVerAndMigrateIfNeeded: will assume former app version is 0, since read appVer file err: $e");
   }
 
   // do migrate if needed, the migrations should be 'Idempotent'
@@ -28,7 +28,7 @@ Future<void> updateAppVerAndMigrateIfNeeded() async {
       await _migrateAnyVersionTo21();
     }catch(e, st) {
       // 捕获错误，避免应用无法启动，配置丢失好过无法启动
-      App.printLogger.debug(_TAG, "updateAppVerAndMigrateIfNeeded: migrate any version to 21 failed, err: $e\n$st");
+      App.logger.debug(_TAG, "updateAppVerAndMigrateIfNeeded: migrate any version to 21 failed, err: $e\n$st");
     }
   }
 

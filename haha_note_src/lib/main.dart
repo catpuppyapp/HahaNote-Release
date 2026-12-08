@@ -167,12 +167,12 @@ Future<void> exitIfAlreadyRunning() async {
   // 不是第一个实例，则：聚焦已启动的实例，然后退出当前实例
 
   // 注意这里用的printLogger，不写入日志到文件，因为这时候能写入文件的日志类还没初始化
-  App.printLogger.debug(_TAG, "App is already running, will focus existed instance and exit current");
+  App.logger.debug(_TAG, "App is already running, will focus existed instance and exit current");
 
   // 聚焦之前的实例
   final err = await FlutterSingleInstance().focus();
   if(err != null) {
-    App.printLogger.debug(_TAG, "Error focusing running instance: $err");
+    App.logger.debug(_TAG, "Error focusing running instance: $err");
   }
 
   // 退出当前实例

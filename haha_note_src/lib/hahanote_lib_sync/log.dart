@@ -76,8 +76,9 @@ abstract class Log {
 
 ReceivePort _rp = ReceivePort();
 SendPort? _logWriterSp;
-final DefaultLog logInstance = DefaultLog._(logLevel: LogLevel.debug, logPrinter: Log.defaultPrinter);
+final DefaultLog logInstance = DefaultLog._(logLevel: LogLevel.verbose, logPrinter: Log.defaultPrinter);
 // 只使用 print，不写入文件的普通的logger，用最低级的日志等级，打印一切内容，用作 print 的平替（统一调用这个实例，方便日后修改）
+// `logInstance`在未初始化写入文件时，和此函数行为相同，此函数仅用于在明确只想打印不想写入日志文件的地方使用。
 final DefaultLog printLogInstance = DefaultLog._(logLevel: LogLevel.verbose, logPrinter: Log.defaultPrinter);
 Isolate? currentLogWriterIsolate;
 
@@ -88,11 +89,12 @@ class DefaultLog implements Log {
   // 若指定，会把数据写入到文件
   String logFilePath;
 
+  // 默认用print函数打印日志
   void Function(Object?) doPrint;
+
   // 构造实例时：
   // 若指定此值非null，会调用指定函数打印log；
   // 若null，不会打印log，
-  // 否则会用print打印
   LogPrinter? logPrinter;
   
   DefaultLog._({required this.logLevel, this.logFilePath = '', this.logPrinter, this.doPrint = print});

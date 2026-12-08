@@ -25,14 +25,14 @@ void initPortableMode({String? debugName}) {
 
   exePath = Fs.getExePath();
   if(exePath.isEmpty) {
-    App.printLogger.debug(_TAG, "$finallyUsedDebugName: resolve exe path failed, err code: 19492494");
+    App.logger.debug(_TAG, "$finallyUsedDebugName: resolve exe path failed, err code: 19492494");
   }
 
   isPortableMode = exePath.isNotEmpty ? File(p.join(exePath, "portable")).existsSync() : false;
 
   // App.logger.info(_TAG, "executable path: $exePath, isPortableMode: $isPortableMode");
   // 调用这个函数时logger可能还没就绪，因为log文件路径依赖是否portable，所以，用print打印
-  App.printLogger.debug(_TAG, "$finallyUsedDebugName: initPortableMode(): executable path: $exePath, isPortableMode: $isPortableMode");
+  App.logger.debug(_TAG, "$finallyUsedDebugName: initPortableMode(): executable path: $exePath, isPortableMode: $isPortableMode");
 }
 
 // 由于用的p.join，所以传 name或 path都行，若path则会在便携data目录创建对应子目录
