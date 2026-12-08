@@ -121,7 +121,7 @@ dependencies:
   html: 0.15.6
   flutter_highlight: ^0.7.0
 
-  code_forge: ^11.5.0
+  code_forge: ^11.7.1
   # 因为原版不支持通过环境变量指定rust工具链版本，所以我fork了下，改了下，
   # pr要发到flutter_rust_bridge，但我没看那个库的代码，日后再说
   # ref最好用提交号，若用分支名，有可能pub get不会更新
