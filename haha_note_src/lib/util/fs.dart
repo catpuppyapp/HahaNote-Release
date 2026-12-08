@@ -386,13 +386,27 @@ abstract class Fs {
   }
 
   static Future<String> getAppDataDirPath() async {
-    // windows下是AppData\Roaming\app包名；安卓下是app私有目录/data/data/包名/files
-    final base = isPortableMode ? await getPortableAppDataDir() : await getApplicationSupportDirectory();
-    // base/haha_note
-    return await _createAppDataDir(base);
+    return await _getAppDataDirPathInApplicationDocumentsDir();
   }
 
+  // 之前实现迁移app配置目录创建的方法(从document迁移到support dir)，
+  // 后来因为不能和github下载的程序完全共享配置目录而放弃迁移，此方法也弃用了，
+  // 仅保留方法名和迁移逻辑（逻辑在app_version_migrator._migrateAnyVersionTo21）
   static Future<String> getOldAppDataDirPath() async {
+    throw UnsupportedError("Nothing here");
+  }
+
+  // if use `getApplicationSupportDirectory`, app specified dir will cause github downloaded app and
+  // microsoft store installed app cannot fully share same config dir
+  // 如果使用 `getApplicationSupportDirectory`，app专属目录会导致github下载的和微软商店下载的app不能完全共享相同配置目录
+  // static Future<String> _getAppDataDirPathInApplicationSupportDir() async {
+  //   // windows下是AppData\Roaming\app包名；安卓下是app私有目录/data/data/包名/files
+  //   final base = isPortableMode ? await getPortableAppDataDir() : await getApplicationSupportDirectory();
+  //   // base/haha_note
+  //   return await _createAppDataDir(base);
+  // }
+
+  static Future<String> _getAppDataDirPathInApplicationDocumentsDir() async {
     // windows下是我的文档；安卓下是app私有目录/data/data/包名/app_flutter
     final base = isPortableMode ? await getPortableAppDataDir() : await getApplicationDocumentsDirectory();
     // 我的文档/haha_note

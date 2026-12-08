@@ -23,19 +23,20 @@ Future<void> updateAppVerAndMigrateIfNeeded() async {
   // do migrate if needed, the migrations should be 'Idempotent'
   // to avoid restore to got an error
   // 执行迁移，迁移应幂等，避免中断执行又恢复时出错
-  if(oldAppVer < 21) {
-    try {
-      await _migrateAnyVersionTo21();
-    }catch(e, st) {
-      // 捕获错误，避免应用无法启动，配置丢失好过无法启动
-      App.logger.debug(_TAG, "updateAppVerAndMigrateIfNeeded: migrate any version to 21 failed, err: $e\n$st");
-    }
-  }
+  // if(oldAppVer < 21) {
+  //   try {
+  //     await _migrateAnyVersionTo21();
+  //   }catch(e, st) {
+  //     // 捕获错误，避免应用无法启动，配置丢失好过无法启动
+  //     App.logger.debug(_TAG, "updateAppVerAndMigrateIfNeeded: migrate any version to 21 failed, err: $e\n$st");
+  //   }
+  // }
 
   // write new version back to the file after migrations finished
   appVerFile.writeAsStringSync((await PackageInfo.fromPlatform()).buildNumber);
 }
 
+@Deprecated("放弃迁移了，因为微软app有沙盒，若迁移，从github下载的和微软商店安卓的app会不能完全共享同一个目录，导致配置不一致，ai说应用商店下载的能读取原本的数据，但是若有修改，会写到沙盒")
 Future<void> _migrateAnyVersionTo21() async {
   // 若是portable模式，数据存在exe目录，无需迁移，所以这里直接返回，
   // 等用户什么时候改用非portable模式了，

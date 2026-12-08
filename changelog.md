@@ -1,8 +1,6 @@
 
 ---
 1.0.20+21 20261208:
-- migrate app config dir from `getApplicationDocumentsDirectory` to `getApplicationSupportDirectory`
-- 把app配置目录从`getApplicationDocumentsDirectory` 迁移到 `getApplicationSupportDirectory`
 
 ---
 1.0.19+20 20261204:
