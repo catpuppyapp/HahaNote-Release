@@ -9,7 +9,7 @@ Widget getPaddingForWideButton({required Widget child}) {
     padding: UI.paddingForWideButton,
     child: SizedBox(
       width: double.infinity,
-      height: 48,
+      height: 50,
       child: child
     )
   );
