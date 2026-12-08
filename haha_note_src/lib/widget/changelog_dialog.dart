@@ -1,4 +1,5 @@
 import 'package:hahanote_app/main.dart';
+import 'package:hahanote_app/util/app_version_migrator.dart';
 import 'package:hahanote_app/util/util.dart';
 import 'package:flutter/material.dart';
 
@@ -63,13 +64,7 @@ Future<void> showChangelogDialog(BuildContext context, {required Future<void> Fu
 }
 
 Future<void> showChangeLogDialogIfNeed(BuildContext context) async {
-  final savedAppVer = await Db.getAppVer();
-  final currentAppVer = AppInfo.buildNumber;
-  if(savedAppVer != currentAppVer) {
-    if(!context.mounted) return;
-
-    await showChangelogDialog(context, onClose: () async {
-      await Db.setAppVer(currentAppVer);
-    });
+  if(appVersionUpdated) {
+    await showChangelogDialog(context, onClose: () async {});
   }
 }

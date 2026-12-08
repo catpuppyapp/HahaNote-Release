@@ -9,6 +9,8 @@ import 'fs.dart';
 
 const _TAG = "app_version_migrator.dart";
 
+bool appVersionUpdated = false;
+
 Future<void> updateAppVerAndMigrateIfNeeded() async {
   final appDataDirPath = await Fs.getAppDataDirPath();
   final appVerFile = File(p.join(appDataDirPath, "AppVer"));
@@ -19,6 +21,9 @@ Future<void> updateAppVerAndMigrateIfNeeded() async {
     oldAppVer = 0;
     App.logger.debug(_TAG, "updateAppVerAndMigrateIfNeeded: will assume former app version is 0, since read appVer file err: $e");
   }
+
+  final newVersion = (await PackageInfo.fromPlatform()).buildNumber;
+  appVersionUpdated = "$oldAppVer" != newVersion;
 
   // do migrate if needed, the migrations should be 'Idempotent'
   // to avoid restore to got an error
@@ -33,7 +38,7 @@ Future<void> updateAppVerAndMigrateIfNeeded() async {
   // }
 
   // write new version back to the file after migrations finished
-  appVerFile.writeAsStringSync((await PackageInfo.fromPlatform()).buildNumber);
+  appVerFile.writeAsStringSync(newVersion);
 }
 
 @Deprecated("放弃迁移了，因为微软app有沙盒，若迁移，从github下载的和微软商店安卓的app会不能完全共享同一个目录，导致配置不一致，ai说应用商店下载的能读取原本的数据，但是若有修改，会写到沙盒")
