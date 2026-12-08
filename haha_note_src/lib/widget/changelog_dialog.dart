@@ -8,10 +8,8 @@ import '../i18n/strings.g.dart';
 import '../util/app_info.dart';
 
 const _changelog = """
-- supports edit repo config without connection test
-- supports init a dir as a repo when opened a non-repo dir
-- 支持编辑仓库配置后不测试连接直接保存
-- 若打开非仓库目录，支持初始化其为仓库
+- adjust ui
+- 调整ui
 """;
 
 class ChangelogDialog extends StatelessWidget {
