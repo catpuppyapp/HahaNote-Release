@@ -118,7 +118,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	String get remotePathAlreadyExists => 'Remote path already exists';
 
 	/// en: 'Remote path doesn't exist'
-	String get remotePathDoesntExist => 'Remote path doesn\'t exist';
+	String get remotePathDoesNotExist => 'Remote path doesn\'t exist';
 
 	/// en: 'Unknown mode'
 	String get unknownMode => 'Unknown mode';
@@ -412,7 +412,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	String get success => 'Success';
 
 	/// en: 'Password didn't match'
-	String get passwordDidntMatch => 'Password didn\'t match';
+	String get passwordDidNotMatch => 'Password didn\'t match';
 
 	/// en: 'New password'
 	String get newPassword => 'New password';
@@ -436,7 +436,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	String get confirmMasterPassword => 'Confirm master password';
 
 	/// en: 'Master password didn't match'
-	String get masterPasswordDidntMatch => 'Master password didn\'t match';
+	String get masterPasswordDidNotMatch => 'Master password didn\'t match';
 
 	/// en: 'Please remember your master password! Your data will be encrypted with the master password before upload; if you forget the master password, the data cannot be decrypted!'
 	String get masterPasswordNote => 'Please remember your master password! Your data will be encrypted with the master password before upload; if you forget the master password, the data cannot be decrypted!';
@@ -532,7 +532,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	String get fileAlreadyExistsOverwriteAsk => 'File already exists, do you want to overwrite it?';
 
 	/// en: 'path doesn't exist'
-	String get pathDoesntExist => 'path doesn\'t exist';
+	String get pathDoesNotExist => 'path doesn\'t exist';
 
 	/// en: 'path already exists'
 	String get pathAlreadyExists => 'path already exists';
@@ -763,7 +763,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	String get added => 'Added';
 
 	/// en: 'File doesn't exist'
-	String get fileDoesntExist => 'File doesn\'t exist';
+	String get fileDoesNotExist => 'File doesn\'t exist';
 
 	/// en: 'Unknown Type'
 	String get unknownType => 'Unknown Type';
@@ -1087,7 +1087,7 @@ extension on Translations {
 			'localRepoPathIsNotEmpty' => 'Local repo path is not empty',
 			'unknownRemoteType' => 'Unknown remote type',
 			'remotePathAlreadyExists' => 'Remote path already exists',
-			'remotePathDoesntExist' => 'Remote path doesn\'t exist',
+			'remotePathDoesNotExist' => 'Remote path doesn\'t exist',
 			'unknownMode' => 'Unknown mode',
 			'home' => 'Home',
 			'repo' => 'Repo',
@@ -1185,7 +1185,7 @@ extension on Translations {
 			'changeEmail' => 'Change email',
 			'loggedOut' => 'Logged out',
 			'success' => 'Success',
-			'passwordDidntMatch' => 'Password didn\'t match',
+			'passwordDidNotMatch' => 'Password didn\'t match',
 			'newPassword' => 'New password',
 			'oldPassword' => 'Old password',
 			'confirmNewPassword' => 'Confirm new password',
@@ -1193,7 +1193,7 @@ extension on Translations {
 			'newEmail' => 'New email',
 			'oldAndNewEmailsAreTheSame' => 'Old and new emails are the same',
 			'confirmMasterPassword' => 'Confirm master password',
-			'masterPasswordDidntMatch' => 'Master password didn\'t match',
+			'masterPasswordDidNotMatch' => 'Master password didn\'t match',
 			'masterPasswordNote' => 'Please remember your master password! Your data will be encrypted with the master password before upload; if you forget the master password, the data cannot be decrypted!',
 			'author' => 'Author',
 			'project' => 'Project',
@@ -1225,7 +1225,7 @@ extension on Translations {
 			'general' => 'General',
 			'overwrite' => 'Overwrite',
 			'fileAlreadyExistsOverwriteAsk' => 'File already exists, do you want to overwrite it?',
-			'pathDoesntExist' => 'path doesn\'t exist',
+			'pathDoesNotExist' => 'path doesn\'t exist',
 			'pathAlreadyExists' => 'path already exists',
 			'openAsText' => 'Open as text',
 			'clear' => 'Clear',
@@ -1302,7 +1302,7 @@ extension on Translations {
 			'status' => 'Status',
 			'modified' => 'Modified',
 			'added' => 'Added',
-			'fileDoesntExist' => 'File doesn\'t exist',
+			'fileDoesNotExist' => 'File doesn\'t exist',
 			'unknownType' => 'Unknown Type',
 			'copyRelativePath' => 'Copy Relative Path',
 			'hideContent' => 'Hide Content',

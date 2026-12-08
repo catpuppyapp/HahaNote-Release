@@ -538,7 +538,7 @@ class _CreateRepoPageState extends MyPageState<CreateRepoPage> {
           }else if(widget.mode == CreateRepoMode.import.value) {
             // 若导入，远程路径必须存在
             if(!await remote.isRepoExists()) {
-              remoteRepoPathErr = t.remotePathDoesntExist;
+              remoteRepoPathErr = t.remotePathDoesNotExist;
               return false;
             }
           }  // else 编辑模式，不需要检查远程路径是否存在，若有问题，仓库会不能用，用户可重新编辑
@@ -1114,7 +1114,7 @@ class _CreateRepoPageState extends MyPageState<CreateRepoPage> {
               decoration: InputDecoration(border: OutlineInputBorder(), labelText: t.confirmMasterPassword),
               validator: (value) {
                 if(confirmMasterPass.text != masterPass.text) {
-                  return t.masterPasswordDidntMatch;
+                  return t.masterPasswordDidNotMatch;
                 }
 
                 return null;

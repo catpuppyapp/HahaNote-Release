@@ -1609,8 +1609,7 @@ class _MyHomePageState extends MyPageState<MyHomePage> {
                 getPaddingForButton(
                   child: getWideButton(
                     context,
-                    t.createThenUpload,
-                    secondLineText: t.createThenUploadDesc,
+                    t.create,
                     onPressed: () async {
                       await Navigator.pushNamed(
                         context,
@@ -1623,12 +1622,13 @@ class _MyHomePageState extends MyPageState<MyHomePage> {
                     }
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 10),
+                Center(child: SelectableText(t.createThenUploadDesc)),
+                const SizedBox(height: 40),
                 getPaddingForButton(
                   child: getWideButton(
                     context,
-                    t.importThenMerge,
-                    secondLineText: t.importThenMergeDesc,
+                    t.import,
                     onPressed: () async {
                       await Navigator.pushNamed(
                         context,
@@ -1641,6 +1641,8 @@ class _MyHomePageState extends MyPageState<MyHomePage> {
                     }
                   ),
                 ),
+                const SizedBox(height: 10),
+                Center(child: SelectableText(t.importThenMergeDesc)),
                 // const SizedBox(height: 24),
                 // getPaddingForButton(
                 //   child: getWideButton(
@@ -2485,7 +2487,7 @@ class _MyHomePageState extends MyPageState<MyHomePage> {
               // 所以触发自动定位到上级目录并选中当前文件的机制，若上级路径仍不存在，
               // 则会在跳转后的界面显示错误
               if(fileType == FileSystemEntityType.notFound) {
-                showMsgLong(t.pathDoesntExist+": $path");
+                showMsgLong(t.pathDoesNotExist+": $path");
               //   return;  // 注释，提示用户路径不存在，但依然跳转
               }
 
@@ -3748,7 +3750,7 @@ class _MyHomePageState extends MyPageState<MyHomePage> {
 
             final canonicalPath = fp.toString();
             if(getFileTypeSync(canonicalPath) == FileSystemEntityType.notFound) {
-              showMsgLong(t.pathDoesntExist+": $canonicalPath");
+              showMsgLong(t.pathDoesNotExist+": $canonicalPath");
             }
 
             _loadFiles(fp.parent(), name: fp.name());

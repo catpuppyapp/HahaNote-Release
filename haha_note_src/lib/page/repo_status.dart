@@ -109,7 +109,7 @@ class _RepoStatusPageState extends SearchablePageState<RepoStatusPage> {
   Future<void> showFileDoesntExistOrDoAct(StatusItem item, {required Future<void> Function(File) act}) async {
     final file = File(item.getFullPathOfItem(widget.repoPath));
     if(!await file.exists()) {
-      showMsgLong(t.fileDoesntExist);
+      showMsgLong(t.fileDoesNotExist);
       return;
     }
 

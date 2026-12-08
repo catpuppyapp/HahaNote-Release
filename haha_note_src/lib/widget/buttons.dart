@@ -24,7 +24,7 @@ Widget getWideButton(
   final VoidCallback? onPressed
 }) {
   final theme = Theme.of(context);
-  return FilledButton(
+  return ElevatedButton(
     onPressed: onPressed,
     style: ElevatedButton.styleFrom(
       shape: RoundedRectangleBorder(
@@ -38,7 +38,10 @@ Widget getWideButton(
       children: [
         Text(text, style: TextStyle(fontSize: 18, color: UI.firstTextColorInPrimaryColorContainer(theme))),
         if(secondLineText.isNotEmpty)
-          Text(secondLineText, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: UI.secondTextColorInPrimaryColorContainer(theme)))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 2),
+            child: Text(secondLineText, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: UI.secondTextColorInPrimaryColorContainer(theme))),
+          )
       ],
     )
   );

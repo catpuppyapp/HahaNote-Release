@@ -17,7 +17,7 @@ abstract class AppInfo {
     try {
       final info = await PackageInfo.fromPlatform();
       appName = info.appName;        // 应用名称
-      packageName = info.packageName;// 包名（Android）/ bundleId（iOS）
+      packageName = info.packageName;// 包名（Android）/ bundleId（iOS），windows上此值可能和appName一样
       version = info.version;        // 版本号（例如 "1.2.3"）
       buildNumber = info.buildNumber;// 构建号（例如 "45"）
 

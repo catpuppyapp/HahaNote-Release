@@ -119,7 +119,7 @@ class PathChooser extends StatelessWidget {
                 if(trueExistErrFalseNoExistErrNullNoCheckExist == false) {
                   // 不存在则报错
                   if(fileType == FileSystemEntityType.notFound) {
-                    return t.pathDoesntExist;
+                    return t.pathDoesNotExist;
                   }
                 }else {
                   // 存在则报错（注意：目录若存在且空为特殊情况，不报错）

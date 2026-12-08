@@ -177,7 +177,7 @@ Future<bool> openWithInternalEditor(
 
   try {
     if(FileSystemEntityType.notFound == await getFileType(path)) {
-      showMsgLong(t.fileDoesntExist);
+      showMsgLong(t.fileDoesNotExist);
       return false;
     }
   }catch(e, st) {

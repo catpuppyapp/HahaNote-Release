@@ -303,7 +303,7 @@ abstract class UI {
 
   static Color secondTextColorInPrimaryColorContainer(ThemeData theme) {
     // return UI.isDarkTheme() ? Color(0xFF676767) : Colors.grey;
-    return theme.colorScheme.onPrimaryContainer;
+    return theme.colorScheme.onPrimaryContainer.withValues(alpha: 0.5);
   }
 
   static Color firstTextColorInPrimaryColorContainer(ThemeData theme) {

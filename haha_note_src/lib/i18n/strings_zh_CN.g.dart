@@ -63,7 +63,7 @@ class TranslationsZhCn with BaseTranslations<AppLocale, Translations> implements
 	@override String get localRepoPathIsNotEmpty => '本地仓库路径非空';
 	@override String get unknownRemoteType => '未知远程类型';
 	@override String get remotePathAlreadyExists => '远程路径已存在';
-	@override String get remotePathDoesntExist => '远程路径不存在';
+	@override String get remotePathDoesNotExist => '远程路径不存在';
 	@override String get unknownMode => '未知模式';
 	@override String get home => '主页';
 	@override String get repo => '仓库';
@@ -161,7 +161,7 @@ class TranslationsZhCn with BaseTranslations<AppLocale, Translations> implements
 	@override String get changeEmail => '修改邮箱';
 	@override String get loggedOut => '已登出';
 	@override String get success => '成功';
-	@override String get passwordDidntMatch => '密码不匹配';
+	@override String get passwordDidNotMatch => '密码不匹配';
 	@override String get newPassword => '新密码';
 	@override String get oldPassword => '旧密码';
 	@override String get confirmNewPassword => '确认新密码';
@@ -169,7 +169,7 @@ class TranslationsZhCn with BaseTranslations<AppLocale, Translations> implements
 	@override String get newEmail => '新邮箱';
 	@override String get oldAndNewEmailsAreTheSame => '新旧邮箱相同';
 	@override String get confirmMasterPassword => '确认主密码';
-	@override String get masterPasswordDidntMatch => '主密码不匹配';
+	@override String get masterPasswordDidNotMatch => '主密码不匹配';
 	@override String get masterPasswordNote => '请牢记您的主密码！上传数据前，将使用主密码加密您的数据，若忘记主密码，将无法解密！';
 	@override String get author => '作者';
 	@override String get project => '项目';
@@ -201,7 +201,7 @@ class TranslationsZhCn with BaseTranslations<AppLocale, Translations> implements
 	@override String get general => '常规';
 	@override String get overwrite => '覆盖';
 	@override String get fileAlreadyExistsOverwriteAsk => '文件已存在，你想覆盖它吗？';
-	@override String get pathDoesntExist => '路径不存在';
+	@override String get pathDoesNotExist => '路径不存在';
 	@override String get pathAlreadyExists => '路径已存在';
 	@override String get openAsText => '作为文本打开';
 	@override String get clear => '清空';
@@ -278,7 +278,7 @@ class TranslationsZhCn with BaseTranslations<AppLocale, Translations> implements
 	@override String get status => '状态';
 	@override String get modified => '已修改';
 	@override String get added => '新增';
-	@override String get fileDoesntExist => '文件不存在';
+	@override String get fileDoesNotExist => '文件不存在';
 	@override String get unknownType => '未知类型';
 	@override String get copyRelativePath => '复制相对路径';
 	@override String get hideContent => '隐藏内容';
@@ -410,7 +410,7 @@ extension on TranslationsZhCn {
 			'localRepoPathIsNotEmpty' => '本地仓库路径非空',
 			'unknownRemoteType' => '未知远程类型',
 			'remotePathAlreadyExists' => '远程路径已存在',
-			'remotePathDoesntExist' => '远程路径不存在',
+			'remotePathDoesNotExist' => '远程路径不存在',
 			'unknownMode' => '未知模式',
 			'home' => '主页',
 			'repo' => '仓库',
@@ -508,7 +508,7 @@ extension on TranslationsZhCn {
 			'changeEmail' => '修改邮箱',
 			'loggedOut' => '已登出',
 			'success' => '成功',
-			'passwordDidntMatch' => '密码不匹配',
+			'passwordDidNotMatch' => '密码不匹配',
 			'newPassword' => '新密码',
 			'oldPassword' => '旧密码',
 			'confirmNewPassword' => '确认新密码',
@@ -516,7 +516,7 @@ extension on TranslationsZhCn {
 			'newEmail' => '新邮箱',
 			'oldAndNewEmailsAreTheSame' => '新旧邮箱相同',
 			'confirmMasterPassword' => '确认主密码',
-			'masterPasswordDidntMatch' => '主密码不匹配',
+			'masterPasswordDidNotMatch' => '主密码不匹配',
 			'masterPasswordNote' => '请牢记您的主密码！上传数据前，将使用主密码加密您的数据，若忘记主密码，将无法解密！',
 			'author' => '作者',
 			'project' => '项目',
@@ -548,7 +548,7 @@ extension on TranslationsZhCn {
 			'general' => '常规',
 			'overwrite' => '覆盖',
 			'fileAlreadyExistsOverwriteAsk' => '文件已存在，你想覆盖它吗？',
-			'pathDoesntExist' => '路径不存在',
+			'pathDoesNotExist' => '路径不存在',
 			'pathAlreadyExists' => '路径已存在',
 			'openAsText' => '作为文本打开',
 			'clear' => '清空',
@@ -625,7 +625,7 @@ extension on TranslationsZhCn {
 			'status' => '状态',
 			'modified' => '已修改',
 			'added' => '新增',
-			'fileDoesntExist' => '文件不存在',
+			'fileDoesNotExist' => '文件不存在',
 			'unknownType' => '未知类型',
 			'copyRelativePath' => '复制相对路径',
 			'hideContent' => '隐藏内容',
