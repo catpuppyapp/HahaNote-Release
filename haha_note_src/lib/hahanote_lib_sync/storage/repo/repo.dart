@@ -361,7 +361,7 @@ class Repo {
 
     if(config == null) {
       if(!createIfNoExists) {
-        throw AppException("repo config file doesn't exist, path: ${configFile.absolute.path}");
+        throw RepositoryNotInitializedException("repo config file doesn't exist, path: ${configFile.absolute.path}");
       }
 
       // 创建新配置并写入到仓库目录

@@ -182,3 +182,9 @@ class GlobalLockUnlockErr extends AppException {
   }
 }
 
+class RepositoryNotInitializedException extends AppException {
+  RepositoryNotInitializedException([super.message = 'Repository Not Initialized']);
+
+  @override
+  String selfName() => 'RepositoryNotInitializedException';
+}

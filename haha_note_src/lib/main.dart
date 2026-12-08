@@ -550,6 +550,7 @@ class _MyHomePageState extends MyPageState<MyHomePage> {
   bool syncCanceled = false;
   bool checkingLogin = false;
   String openRepoErrMsg = '';
+  Object? openRepoErrException;
   List<RepoEntity> repos = [];
   bool showCheckConflicts = false;
   // 这个只能保证尽量尝试，不知道在安卓是不是按返回会销毁main Isolate，
@@ -1602,50 +1603,22 @@ class _MyHomePageState extends MyPageState<MyHomePage> {
                 // 执行取消：在调用 Repo.syncWithLock()时传入一个函数，
                 //          用户点击取消按钮则改此函数使用的flag值以使函数抛出异常，
                 //          然后同步任务就取消了
-                Center(child: SelectableText(openRepoErrMsg, style: TextStyle(color: UI.getColorErr()),)),
+                if(openRepoErrException is! RepositoryNotInitializedException) Center(child: SelectableText(openRepoErrMsg, style: TextStyle(color: UI.getColorErr()))),
 
                 const SizedBox(height: 20),
                 getPaddingForButton(
                   child: getWideButton(
-                      context,
-                      t.createThenUpload,
-                      secondLineText: t.createThenUploadDesc,
-                      onPressed: () async {
-                        await Navigator.pushNamed(
-                          context,
-                          Cons.routeRepoCreate,
-                          arguments: {"repoId": openedRepo?.id},
-                        );
-
-                        // 从创建仓库页面返回后，重载页面(包含仓库列表)
-                        await loadHome();
-                      }
-                  ),
-                ),
-                const SizedBox(height: 24),
-                getPaddingForButton(
-                  child: getWideButton(
-                      context,
-                      t.importThenMerge,
-                      secondLineText: t.importThenMergeDesc,
-                      onPressed: () async {
-                        await Navigator.pushNamed(
-                          context,
-                          Cons.routeRepoImport,
-                          arguments: {"repoId": openedRepo?.id},
-                        );
-
-                        // 从创建仓库页面返回后，重载页面(包含仓库列表)
-                        await loadHome();
-                      }
-                  ),
-                ),
-                const SizedBox(height: 24),
-                getPaddingForButton(
-                  child: getWideButton(
                     context,
-                    t.reload,
+                    t.createThenUpload,
+                    secondLineText: t.createThenUploadDesc,
                     onPressed: () async {
+                      await Navigator.pushNamed(
+                        context,
+                        Cons.routeRepoCreate,
+                        arguments: {"repoId": openedRepo?.id},
+                      );
+
+                      // 从创建仓库页面返回后，重载页面(包含仓库列表)
                       await loadHome();
                     }
                   ),
@@ -1654,12 +1627,40 @@ class _MyHomePageState extends MyPageState<MyHomePage> {
                 getPaddingForButton(
                   child: getWideButton(
                     context,
-                    t.close,
+                    t.importThenMerge,
+                    secondLineText: t.importThenMergeDesc,
                     onPressed: () async {
-                      await closeRepo();
+                      await Navigator.pushNamed(
+                        context,
+                        Cons.routeRepoImport,
+                        arguments: {"repoId": openedRepo?.id},
+                      );
+
+                      // 从创建仓库页面返回后，重载页面(包含仓库列表)
+                      await loadHome();
                     }
                   ),
                 ),
+                // const SizedBox(height: 24),
+                // getPaddingForButton(
+                //   child: getWideButton(
+                //     context,
+                //     t.reload,
+                //     onPressed: () async {
+                //       await loadHome();
+                //     }
+                //   ),
+                // ),
+                // const SizedBox(height: 24),
+                // getPaddingForButton(
+                //   child: getWideButton(
+                //     context,
+                //     t.close,
+                //     onPressed: () async {
+                //       await closeRepo();
+                //     }
+                //   ),
+                // ),
                 const SizedBox(height: 30),
               ],
             ),
@@ -3041,6 +3042,7 @@ class _MyHomePageState extends MyPageState<MyHomePage> {
       currentPage = lastOpenedPage ?? Cons.homePageCodeRepo;
       // 先清错误信息，后面打开若有错误会设置
       openRepoErrMsg = '';
+      openRepoErrException = null;
       setState(() {});
 
       try {
@@ -3069,6 +3071,7 @@ class _MyHomePageState extends MyPageState<MyHomePage> {
         App.logger.debug(_TAG, "open repo err: $e\n$st");
         setState(() {
           openRepoErrMsg = e.toString();
+          openRepoErrException = e;
         });
       }
 
