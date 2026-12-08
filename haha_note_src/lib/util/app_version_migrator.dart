@@ -51,6 +51,11 @@ Future<void> _migrateAnyVersionTo21() async {
     return;
   }
 
+  final migratedIndicatorFile = File(p.join(oldAppDataDirPath, "migrated"));
+  if(migratedIndicatorFile.existsSync()) {
+    return;
+  }
+
   final newAppDataDirPath = await Fs.getAppDataDirPath();
 
   // if not check, will throw an error when old and new paths are the same
@@ -73,5 +78,8 @@ Future<void> _migrateAnyVersionTo21() async {
   );
 
   // delete old dir
-  oldAppDataDir.deleteSync(recursive: true);
+  // delete is not a good idea, use create a file indicate migrated instead
+  // oldAppDataDir.deleteSync(recursive: true);
+
+  migratedIndicatorFile.writeAsStringSync(newAppDataDirPath);
 }
