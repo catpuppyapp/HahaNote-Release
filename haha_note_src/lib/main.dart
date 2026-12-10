@@ -1061,6 +1061,14 @@ class _MyHomePageState extends MyPageState<MyHomePage> {
     }
 
     try {
+      // status要app全局锁是因为dart的并发模型隔离的实在太严苛，传数据必须要拷贝，
+      // 在主线程有个拷贝字节数的计数器，用来限制程序计算文件hash时总共占用的字节数，
+      // 避免占用太多导致程序崩溃，
+      // 计数器是在主isolate全局共用的，若不加锁，sync时执行status，会导致计数器被清，
+      // 内存占用判定有误（占的多，判断出的少），比如原本限制最高占用100M，同步时占用了80M，
+      // 这时执行status，清了计数器，sync再次需要执行操作时，
+      // 读取计数器发现内存占用是0，于是又占用100M，最终导致实际占用远远超过100M。
+
       // 先拿全局lock，然后重置 VirtualFile
       owner = GlobalLock.lock(actName: "checkReposStatus", actDesc: "check repos status at repo list");
 
