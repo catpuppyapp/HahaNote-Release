@@ -89,12 +89,16 @@ class _SyncHistoryPageState extends SearchablePageState<SyncHistoryPage> {
         LabelValue(label: t.brief, value: item.resultBrief(), icon: Icons.notes_outlined),
       ],
       onTap: () {
-        Dialogs.showOkOrNoDialog(
+        final title = item.oid.shortValue();
+        final text = item.resultString();
+        Dialogs.showCopyDialog(
           context,
-          title: item.oid.shortValue(),
-          text: item.resultString(),
-          showCancel: false,
-          onOk: () {}
+          title: title,
+          text: text,
+          showMsg: showMsg,
+          getTextOnCopy: () async {
+            return "$title\n\n$text";
+          }
         );
       },
       menuItems: [

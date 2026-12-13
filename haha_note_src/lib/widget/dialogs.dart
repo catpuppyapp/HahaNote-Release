@@ -1,6 +1,7 @@
 import 'dart:io' show FileSystemEntityType, Platform;
 import 'dart:math';
 
+import 'package:flutter/material.dart';
 import 'package:hahanote_app/bean/bean.dart';
 import 'package:hahanote_app/hahanote_lib_sync/app.dart';
 import 'package:hahanote_app/hahanote_lib_sync/exception/exception.dart';
@@ -10,7 +11,6 @@ import 'package:hahanote_app/util/util.dart';
 import 'package:hahanote_app/widget/checkbox_dialog.dart';
 import 'package:hahanote_app/widget/enter_input_dialog.dart';
 import 'package:hahanote_app/widget/path_chooser.dart';
-import 'package:flutter/material.dart';
 
 import '../hahanote_lib_sync/on_off_util.dart';
 import '../hahanote_lib_sync/storage/repo/sync.dart';
@@ -89,14 +89,17 @@ abstract class Dialogs {
     BuildContext context, {
     required String title,
     required String text,
-    required void Function(String) showMsg
+    required void Function(String) showMsg,
+    Future<String> Function()? getTextOnCopy,
   }) async {
     await Dialogs.showWidgetContentCopyDialog(
       context,
       title: SelectableText(title),
       content: SelectableText(text),
       showMsg: showMsg,
-      textOnCopy: text,
+      textOnCopy: () async {
+        return getTextOnCopy?.call() ?? text;
+      },
     );
   }
 
@@ -105,7 +108,7 @@ abstract class Dialogs {
     required Widget title,
     required Widget content,
     required void Function(String) showMsg,  // 显示 'Copied' 提示
-    required String textOnCopy,  // 点拷贝按钮时拷贝的文字
+    required Future<String> Function() textOnCopy,  // 点拷贝按钮时拷贝的文字
   }) async {
     await Dialogs.showWidgetContentOkOrNoDialog(
       context,
@@ -113,8 +116,8 @@ abstract class Dialogs {
       content: content,
       okText: t.copy,
       cancelText: t.close,
-      onOk: () {
-        copyText(textOnCopy);
+      onOk: () async {
+        copyText(await textOnCopy());
         showMsg(t.copied);
       }
     );
