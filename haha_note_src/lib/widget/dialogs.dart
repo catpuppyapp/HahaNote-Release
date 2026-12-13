@@ -117,7 +117,7 @@ abstract class Dialogs {
       okText: t.copy,
       cancelText: t.close,
       onOk: () async {
-        copyText(await textOnCopy());
+        copyText((await textOnCopy()) + "\n");
         showMsg(t.copied);
       }
     );
