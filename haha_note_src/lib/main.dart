@@ -1715,6 +1715,9 @@ class _MyHomePageState extends MyPageState<MyHomePage> {
     }else if(remoteConfigData is RemoteConfigDataForWebdav) {
       fields.add(LabelValue(icon: Icons.person, label: t.user, value: remoteConfigData.user, textStyle: fieldItemTextStyle));
       fields.add(LabelValue(icon: Icons.cloud, label: t.host, value: remoteConfigData.host, textStyle: fieldItemTextStyle));
+    }else if(remoteConfigData is RemoteConfigDataForSmb) {
+      fields.add(LabelValue(icon: Icons.person, label: t.user, value: remoteConfigData.formattedUser(), textStyle: fieldItemTextStyle));
+      fields.add(LabelValue(icon: Icons.cloud, label: t.host, value: remoteConfigData.formattedUrl(), textStyle: fieldItemTextStyle));
     }
 
 

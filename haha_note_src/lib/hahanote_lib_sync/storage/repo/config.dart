@@ -164,6 +164,13 @@ class RemoteConfigDataForSmb {
 
   Map<String, dynamic> toJson() => _$RemoteConfigDataForSmbToJson(this);
 
+  String formattedUrl() {
+    return "\\\\$host\\$share";
+  }
+
+  String formattedUser() {
+    return (domain == null || domain!.isEmpty) ? user : "$domain\\$user";
+  }
 }
 
 @myJsonSerializable
