@@ -23,6 +23,7 @@ import 'package:hahanote_app/util/reveal_file.dart';
 import 'package:hahanote_app/widget/base_layout.dart';
 import 'package:hahanote_app/widget/dialogs.dart' show Dialogs;
 import 'package:hahanote_app/widget/diff_view.dart';
+import 'package:lifecycle/lifecycle.dart';
 import 'package:path/path.dart' as p;
 
 import '../bean/bean.dart';
@@ -89,6 +90,8 @@ class _ViewObjectPageState extends MyPageState<ViewObjectPage> {
   bool firstTimeClickViewOrDiff = true;
   final GlobalKey<DiffViewState> diffViewStateKey = GlobalKey();
   final diffViewScrollController = ScrollController();
+  // 这个初始值必须为true，不然在初次加载后会触发一次无意义的重载检查
+  bool skipReloadCheckOnce = true;
 
 
   void showLineNumAndBlankLinesIgnoredNoteIfNeed(bool diffContentVisible) {
@@ -139,6 +142,30 @@ class _ViewObjectPageState extends MyPageState<ViewObjectPage> {
     super.dispose();
   }
 
+
+  @override
+  void onLifecycleEvent(LifecycleEvent event) {
+    // 如果离开页面，执行保存；
+    // 返回时检查是否需要重载
+    if(event == LifecycleEvent.active) {
+      if(skipReloadCheckOnce) {
+        App.logger.verbose(_TAG, "#onLifecycleEvent: skipped reload once");
+        skipReloadCheckOnce = false;
+      }else {
+        App.logger.verbose(_TAG, "#onLifecycleEvent: will reload if files changed");
+        // BUG: 在当前页面，点弹窗，返回，也会触发重载检查。（可在调用弹窗处调用`_skipEventForDialog`跳过一次重载即可）
+        refresh();
+      }
+    }
+
+
+    // 调用下parent的，更新下page是否可见的状态变量
+    super.onLifecycleEvent(event);
+  }
+
+  void _skipEventForDialog() {
+    skipReloadCheckOnce = true;
+  }
 
   @override
   bool handleKeyPress(KeyEvent event, bool isControlDown, bool isAltDown, bool isShiftDown) {
@@ -658,6 +685,9 @@ class _ViewObjectPageState extends MyPageState<ViewObjectPage> {
               SelectableText(path, style: TextStyle(fontWeight: FontWeight.w500)),
               // 垂直三点菜单
               PopupMenuButton<String>(
+                onOpened: () {
+                  _skipEventForDialog();
+                },
                 onSelected: (action) async {
                   if(action == "copyObjectPath") {
                     copyTextThenShowMsg(objFilePath);
@@ -866,8 +896,20 @@ class _ViewObjectPageState extends MyPageState<ViewObjectPage> {
           spacing: 30,
           runSpacing: 10,
           children: [
-            FilledButton(onPressed: _export, child: Text(t.export)),
-            FilledButton(onPressed: _restore, child: Text(t.restore)),
+            FilledButton(
+              onPressed: () {
+                _skipEventForDialog();
+                _export();
+              },
+              child: Text(t.export)
+            ),
+            FilledButton(
+              onPressed: () {
+                _skipEventForDialog();
+                _restore();
+              },
+              child: Text(t.restore)
+            ),
           ],
         ),
       const SizedBox(height: 10),
