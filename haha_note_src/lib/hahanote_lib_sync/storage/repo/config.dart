@@ -36,6 +36,10 @@ class Config implements JsonByteStream {
   // 作用参见全局设置对应字段：SyncConfig.packFileMaxLenInBytes
   int packFileMaxLenInBytes;
 
+  // 若 true，冲突时，如果本地文件为空或已删除，则直接使用远程最新版本覆盖本地文件，不会创建冲突条目；
+  // 若 false，则会创建冲突条目
+  bool silentOverwriteWorkdirFileIfItIsEmptyWhenConflict;
+
   Config({
     this.ver = 1,
     this.repoName = '', 
@@ -43,6 +47,7 @@ class Config implements JsonByteStream {
     Client? client, 
     this.mergeMode = MergeMode.mergeRemoteAndWorkdir, 
     this.packFileMaxLenInBytes = 0,
+    this.silentOverwriteWorkdirFileIfItIsEmptyWhenConflict = false,
   })
   : remoteConfig = remoteConfig ?? RemoteConfig(),
     client = client ?? Client();

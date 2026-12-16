@@ -9,8 +9,11 @@ import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../hahanote_lib_sync/app.dart';
 import '../state/global.dart';
 import 'app_theme.dart';
+
+const _TAG = "ui.dart";
 
 abstract class UI {
   // checkbox 复选框在左边还是右边，默认右边，安卓左边，我感觉左边好，所以改左边
@@ -234,7 +237,19 @@ abstract class UI {
     showMsg(text: text, keepInSec: 6);
   }
 
+
   static Future<void> showMsg({
+    required String text,
+    int keepInSec = 4,
+  }) async {
+    try {
+      await _showMsgNoCatch(text: text, keepInSec: keepInSec);
+    }catch(e, st) {
+      App.logger.debug(_TAG, "showMsg err: $e\n$st");
+    }
+  }
+
+  static Future<void> _showMsgNoCatch({
     required String text,
     int keepInSec = 4,
   }) async {
@@ -243,7 +258,7 @@ abstract class UI {
     }
 
     final msger = Global.scaffoldMessengerKey.currentState;
-    if(msger == null) {
+    if(msger == null || !msger.mounted) {
       return;
     }
 
@@ -259,6 +274,9 @@ abstract class UI {
 
     snackBarIsShowing = true;
 
+    if(!msger.mounted) {
+      return;
+    }
 
     msger.showSnackBar(
       SnackBar(

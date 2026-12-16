@@ -1613,6 +1613,7 @@ class Repo {
           // return encData.syncVersion > lastSyncVersion;
         },
         // deletedFileInfoOrMsgs: objectsWhichNoRefsCanDel,
+        silentOverwriteWorkdirFileIfItIsEmptyWhenConflict: config.silentOverwriteWorkdirFileIfItIsEmptyWhenConflict,
       );
 
       throwIfSyncCanceled?.call();

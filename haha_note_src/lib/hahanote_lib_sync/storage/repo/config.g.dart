@@ -18,6 +18,9 @@ Config _$ConfigFromJson(Map<String, dynamic> json) => Config(
   mergeMode:
       (json['mergeMode'] as num?)?.toInt() ?? MergeMode.mergeRemoteAndWorkdir,
   packFileMaxLenInBytes: (json['packFileMaxLenInBytes'] as num?)?.toInt() ?? 0,
+  silentOverwriteWorkdirFileIfItIsEmptyWhenConflict:
+      json['silentOverwriteWorkdirFileIfItIsEmptyWhenConflict'] as bool? ??
+      false,
 );
 
 Map<String, dynamic> _$ConfigToJson(Config instance) => <String, dynamic>{
@@ -27,6 +30,8 @@ Map<String, dynamic> _$ConfigToJson(Config instance) => <String, dynamic>{
   'client': instance.client.toJson(),
   'mergeMode': instance.mergeMode,
   'packFileMaxLenInBytes': instance.packFileMaxLenInBytes,
+  'silentOverwriteWorkdirFileIfItIsEmptyWhenConflict':
+      instance.silentOverwriteWorkdirFileIfItIsEmptyWhenConflict,
 };
 
 RemoteConfig _$RemoteConfigFromJson(Map<String, dynamic> json) => RemoteConfig(

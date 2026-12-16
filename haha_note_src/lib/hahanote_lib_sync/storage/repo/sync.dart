@@ -1067,7 +1067,7 @@ Future<SyncResult> doSync(
   // 为true的会执行拉取和推送的检测，否则和本地的数据应该是一样的，直接忽略
   bool Function(EncryptedData) predication, {
   ConflictResolveStrategy? conflictResolveStrategy,
-
+  required final bool silentOverwriteWorkdirFileIfItIsEmptyWhenConflict,
   // 不需要此参数了，因为本地会检查到远程已删除，但本地还存在的file info，
   // 然后删除他们关联的oid，并且最后远程已删除对应fileinfo或msg的最新map会覆盖本地的map
   // required Set<String>? deletedFileInfoOrMsgs,
@@ -1358,8 +1358,8 @@ Future<SyncResult> doSync(
     // 2 远程最新节点(rfLatestOid)不是已删除，这种情况会是远程文件内容覆盖本地的空文件，没数据丢失
     // 如果workdirFileNode.oid是Deleted，则文件必然已经删除或对仓库来说不存在，直接覆盖即可
     // 注：如果文件类型改变，比如之前是file，现在是dir，则这里覆盖时会报错。
-    if(workdirFileNode.oid.value == VersionOid.deleted.value
-        || await isFileNonExistsOrEmpty(File(workdirFileFullPath))
+    if(silentOverwriteWorkdirFileIfItIsEmptyWhenConflict
+        && (workdirFileNode.oid.value == VersionOid.deleted.value || await isFileNonExistsOrEmpty(File(workdirFileFullPath)))
     ) {
       await overwriteWorkdirFile(
         relativePath,
@@ -1399,7 +1399,8 @@ Future<SyncResult> doSync(
     // 下面两个条件的相反条件是：如果冲突处理策略是 workdirOverwriteRemote ，并且远程最新节点是已删除或者是空文件，则不创建冲突消息，这时，直接用workdir版本新增节点，并且标记为 conflictOverwrite 就行了
 
     // 如果冲突处理策略不是 workdirOverwriteRemote ，代表remote要覆盖本地有内容的数据了，必须创建冲突消息，不然本地workdir数据就丢了
-    if(conflictResolveStrategy2 != ConflictResolveStrategy.workdirOverwriteRemote ||
+    if(!silentOverwriteWorkdirFileIfItIsEmptyWhenConflict
+        || conflictResolveStrategy2 != ConflictResolveStrategy.workdirOverwriteRemote ||
 
       // 如果冲突处理策略是 workdirOverwriteRemote ，且远程节点是有内容的文件，则创建冲突消息，若远程节点是已删除或空文件，直接后面本地覆盖远程就行了
       (rfLatestOid.value != VersionOid.deleted.value && rfLatestOid.value != emptyFileOidStr)
