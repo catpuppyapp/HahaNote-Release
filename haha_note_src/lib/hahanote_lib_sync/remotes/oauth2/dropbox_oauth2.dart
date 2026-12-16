@@ -74,6 +74,10 @@ abstract class DropboxOauth2 {
       'code_challenge_method': 'S256',
       'state':state,
       'token_access_type': 'offline',
+      // true 强制重新让用户手动点允许，可用于让用户重新选择workspace（未测试）；
+      // false 若授权过可能会直接静默允许。
+      // 默认 false。
+      'force_reapprove': true,
     });
 
     return AuthData(uri: authUri, verifier: verifier, challenge: challenge, state: state);
