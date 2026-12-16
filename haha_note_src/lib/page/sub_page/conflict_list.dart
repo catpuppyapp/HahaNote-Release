@@ -331,9 +331,11 @@ class ConflictListPageState extends SearchableWidgetState<ConflictListPage> {
         // 1. 被覆盖的版本和覆盖它的版本的区别（点击条目时的默认行为，默认是workdir覆盖remote，日后可能提供相反的选项，但没必要，所以大概率不会提供）
         // 2. 冲突发生时，本地files map最新节点oid和workdir版本的区别（若无冲突，workdir将覆盖本地最新节点）
         if((remoteOid != null && workdirOid != null)
-            || (localOid != null && workdirOid != null))
+          || (localOid != null && workdirOid != null)
+          || (remoteOid != null && remotePrevOid != null))
         MenuItem.divider,
 
+        // 被覆盖的修改
         if(remoteOid != null && workdirOid != null) MenuItem(
           value: "compareOverwrittenToOverwriter",
           // can assert not null due to 上面判断了 remoteOid != null 和 workdirOid != null
@@ -343,6 +345,8 @@ class ConflictListPageState extends SearchableWidgetState<ConflictListPage> {
             compareOverwrittenToOverwriter();
           },
         ),
+
+        // 远程节点相较远程上一节点的变化
         if(remoteOid != null && remotePrevOid != null) MenuItem(
           value: "compareRemoteToPrev",
           text: t.remoteChanges +": "+ t.aToBArrowRight(a: remotePrevOid.shortValue(), b: remoteOid.shortValue()),
@@ -350,6 +354,8 @@ class ConflictListPageState extends SearchableWidgetState<ConflictListPage> {
             _view(item, path: itemPath, oid: remotePrevOid.value, oidRight: remoteOid.value);
           },
         ),
+
+        // 冲突时，本地最新节点到workdir快照的变化
         if(localOid != null && workdirOid != null) MenuItem(
           value: "compareLocalToWorkdir",
           text: t.localChanges +": "+ t.aToBArrowRight(a: localOid.shortValue(), b: workdirOid.shortValue()),
