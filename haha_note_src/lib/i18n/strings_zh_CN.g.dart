@@ -375,6 +375,11 @@ class TranslationsZhCn with BaseTranslations<AppLocale, Translations> implements
 	@override String get importThenMerge => '导入并合并';
 	@override String get importThenMergeDesc => '从远程仓库导入文件，然后与本地合并';
 	@override String get saveWithoutTest => '不测试，直接保存';
+	@override String get changes => '变化';
+	@override String get remoteChanges => '远程变化';
+	@override String get localChanges => '本地变化';
+	@override String get workdirSnapshot => '工作目录快照';
+	@override String get remotePrev => '远程上一版本';
 }
 
 /// The flat map containing all translations for locale <zh-CN>.
@@ -722,6 +727,11 @@ extension on TranslationsZhCn {
 			'importThenMerge' => '导入并合并',
 			'importThenMergeDesc' => '从远程仓库导入文件，然后与本地合并',
 			'saveWithoutTest' => '不测试，直接保存',
+			'changes' => '变化',
+			'remoteChanges' => '远程变化',
+			'localChanges' => '本地变化',
+			'workdirSnapshot' => '工作目录快照',
+			'remotePrev' => '远程上一版本',
 			_ => null,
 		};
 	}

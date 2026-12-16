@@ -103,6 +103,10 @@ class Msg implements JsonByteStream, RelatedOids, Oidlize {
         yield obj.remoteOid!;
       }
 
+      if(obj.remotePrevOid != null) {
+        yield obj.remotePrevOid!;
+      }
+
     }
 
     // else if(type == MsgType.remoteIsFileButWorkdirIsDir) {
@@ -184,6 +188,8 @@ class MsgDataConflict {
   VersionOid? workdirOid;
   // 远程pfs记录的最新oid
   VersionOid? remoteOid;
+  // 远程pfs记录的最新oid的父节点，用来diff出remoteOid提交时的修改
+  VersionOid? remotePrevOid;
 
   /// 发现冲突时，当时的处理策略，值是[ConflictResolveStrategy]之一
   int resolveStrategy;
@@ -194,6 +200,7 @@ class MsgDataConflict {
     this.localOid,
     this.workdirOid,
     this.remoteOid,
+    this.remotePrevOid,
     // 0 是无效策略
     this.resolveStrategy = 0,
   });

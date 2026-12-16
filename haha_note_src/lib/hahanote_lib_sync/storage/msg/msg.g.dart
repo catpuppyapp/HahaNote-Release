@@ -55,6 +55,9 @@ MsgDataConflict _$MsgDataConflictFromJson(Map<String, dynamic> json) =>
       remoteOid: json['remoteOid'] == null
           ? null
           : VersionOid.fromJson(json['remoteOid'] as Map<String, dynamic>),
+      remotePrevOid: json['remotePrevOid'] == null
+          ? null
+          : VersionOid.fromJson(json['remotePrevOid'] as Map<String, dynamic>),
       resolveStrategy: (json['resolveStrategy'] as num?)?.toInt() ?? 0,
     );
 
@@ -64,5 +67,6 @@ Map<String, dynamic> _$MsgDataConflictToJson(MsgDataConflict instance) =>
       'localOid': instance.localOid?.toJson(),
       'workdirOid': instance.workdirOid?.toJson(),
       'remoteOid': instance.remoteOid?.toJson(),
+      'remotePrevOid': instance.remotePrevOid?.toJson(),
       'resolveStrategy': instance.resolveStrategy,
     };

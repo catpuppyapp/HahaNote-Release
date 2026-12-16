@@ -1285,6 +1285,7 @@ Future<SyncResult> doSync(
     FilePath relativePath,
     VersionOid? localFiOid,
     VersionOid? remoteFiOid,
+    VersionOid? remoteFiPrevOid,
   ) async {
     final workdirFileOid = workdirFileNode.oid;
     final pathStr = relativePath.toUnixPathStr();
@@ -1296,6 +1297,7 @@ Future<SyncResult> doSync(
       workdirOid: workdirFileOid,
 
       remoteOid: remoteFiOid,
+      remotePrevOid: remoteFiPrevOid,
       resolveStrategy: conflictResolveStrategy2.value
     );
 
@@ -1331,6 +1333,10 @@ Future<SyncResult> doSync(
       await remote.addRefToObj(remoteFiOid);
     }
 
+    if(remoteFiPrevOid != null) {
+      await remote.addRefToObj(remoteFiPrevOid);
+    }
+
 
     syncResult.result.addConflictsItem(ConflictItem(path: pathStr, conflictId: msg.oid.shortValue()));
 
@@ -1350,6 +1356,7 @@ Future<SyncResult> doSync(
     // 若远程条目为null，本地直接该清理清理（远程执行过清理，少了某些file info的情况，本地需清理对应file info关联的objects），
     // 该覆盖覆盖（workdir和local file info最新节点匹配的情况，直接使用remote file info覆盖workdir 文件）
     required VersionOid rfLatestOid,
+    required VersionOid? rfPrevOid,
   }) async {
     // 处理特殊情况：本地文件存在，但是空文件，这时直接用远程覆盖本地即可，就不当作冲突了
     // 本地文件虽然存在，但其实是空文件，这种情况就不用当作冲突了，直接用远程覆盖本地即可，
@@ -1410,7 +1417,8 @@ Future<SyncResult> doSync(
         workdirFileNode,
         relativePath,
         lfLatestOid,
-        rfLatestOid
+        rfLatestOid,
+        rfPrevOid,
       );
     }
 
@@ -1485,6 +1493,7 @@ Future<SyncResult> doSync(
     final workdirFileIsDeleted = await isDeletedForRepo(workdirFileFullPath);
     final rfLatestNode = pfsDiffItem.remoteFileInfoLatestNode;
     final rfLatestOid = rfLatestNode?.oid;
+    final rfPrevOid = pfsDiffItem.remoteFileInfo?.lastNode()?.oid;
     final remoteFileIsNullOrDel = rfLatestOid == null || rfLatestOid.value == VersionOid.deleted.value;
 
 
@@ -1521,7 +1530,8 @@ Future<SyncResult> doSync(
               workdirFileFullPath,
               workdirFileCopy,
               lfLatestOid: lfLatestOid,
-              rfLatestOid: rfLatestOid
+              rfLatestOid: rfLatestOid,
+              rfPrevOid: rfPrevOid,
             );
           }
         }else {
@@ -1593,7 +1603,8 @@ Future<SyncResult> doSync(
               workdirFileFullPath,
               workdirFileCopy,
               lfLatestOid: lfLatestOid,
-              rfLatestOid: rfLatestOid
+              rfLatestOid: rfLatestOid,
+              rfPrevOid: rfPrevOid,
             );
           }
         }
@@ -1624,7 +1635,8 @@ Future<SyncResult> doSync(
               workdirFileFullPath,
               workdirFileCopy,
               lfLatestOid: lfLatestOid,
-              rfLatestOid: rfLatestOid
+              rfLatestOid: rfLatestOid,
+              rfPrevOid: rfPrevOid,
             );
           }
         }

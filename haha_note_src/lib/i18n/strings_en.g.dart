@@ -1052,6 +1052,21 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// en: 'Save without test'
 	String get saveWithoutTest => 'Save without test';
+
+	/// en: 'Changes'
+	String get changes => 'Changes';
+
+	/// en: 'Remote Changes'
+	String get remoteChanges => 'Remote Changes';
+
+	/// en: 'Local Changes'
+	String get localChanges => 'Local Changes';
+
+	/// en: 'Workdir Snapshot'
+	String get workdirSnapshot => 'Workdir Snapshot';
+
+	/// en: 'Remote Prev'
+	String get remotePrev => 'Remote Prev';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -1399,6 +1414,11 @@ extension on Translations {
 			'importThenMerge' => 'Import then Merge',
 			'importThenMergeDesc' => 'Import files from a remote repo, then merge with local',
 			'saveWithoutTest' => 'Save without test',
+			'changes' => 'Changes',
+			'remoteChanges' => 'Remote Changes',
+			'localChanges' => 'Local Changes',
+			'workdirSnapshot' => 'Workdir Snapshot',
+			'remotePrev' => 'Remote Prev',
 			_ => null,
 		};
 	}

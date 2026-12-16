@@ -209,6 +209,7 @@ class ConflictListPageState extends SearchableWidgetState<ConflictListPage> {
     item as Msg;
     final itemData = MsgDataConflict.fromJson(item.data);
     final remoteOid = itemData.remoteOid;
+    final remotePrevOid = itemData.remotePrevOid;
     final localOid = itemData.localOid;
     final workdirOid = itemData.workdirOid;
     final itemPath = getItemPath(item);
@@ -310,12 +311,21 @@ class ConflictListPageState extends SearchableWidgetState<ConflictListPage> {
         ),
         if(workdirOid != null)
         MenuItem(
-          value: "workdir",
-          text: t.workdir + ": " + workdirOid.shortValue(),
+          value: "workdirSnapshot",
+          text: t.workdirSnapshot + ": " + workdirOid.shortValue(),
           onClick: () async {
             _view(item, path: itemPath, oid: workdirOid.value);
           },
         ),
+
+        if(remotePrevOid != null)
+          MenuItem(
+            value: "remotePrev",
+            text: t.remotePrev + ": " + remotePrevOid.shortValue(),
+            onClick: () async {
+              _view(item, path: itemPath, oid: remotePrevOid.value);
+            },
+          ),
 
         // 对比存在覆盖关系的版本：
         // 1. 被覆盖的版本和覆盖它的版本的区别（点击条目时的默认行为，默认是workdir覆盖remote，日后可能提供相反的选项，但没必要，所以大概率不会提供）
@@ -327,16 +337,24 @@ class ConflictListPageState extends SearchableWidgetState<ConflictListPage> {
         MenuItem(
           value: "compareOverwrittenToOverwriter",
           // can assert not null due to 上面判断了 remoteOid != null 和 workdirOid != null
-          text: t.aToBArrowRight(a: getOverwritten()!.shortValue(), b: getOverwriter()!.shortValue()),
+          text: t.changes +": "+ t.aToBArrowRight(a: getOverwritten()!.shortValue(), b: getOverwriter()!.shortValue()),
           isDefaultClickBehavior: true,
           onClick: () async {
             compareOverwrittenToOverwriter();
           },
         ),
+        if(remoteOid != null && remotePrevOid != null)
+          MenuItem(
+            value: "compareRemoteToPrev",
+            text: t.remoteChanges +": "+ t.aToBArrowRight(a: remotePrevOid.shortValue(), b: remoteOid.shortValue()),
+            onClick: () async {
+              _view(item, path: itemPath, oid: remotePrevOid.value, oidRight: remoteOid.value);
+            },
+          ),
         if(localOid != null && workdirOid != null)
         MenuItem(
           value: "compareLocalToWorkdir",
-          text: t.aToBArrowRight(a: localOid.shortValue(), b: workdirOid.shortValue()),
+          text: t.localChanges +": "+ t.aToBArrowRight(a: localOid.shortValue(), b: workdirOid.shortValue()),
           onClick: () async {
             _view(item, path: itemPath, oid: localOid.value, oidRight: workdirOid.value);
           },

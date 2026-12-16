@@ -335,5 +335,10 @@
   "createThenUploadDesc": "Create a remote repo, then upload local files",
   "importThenMerge": "Import then Merge",
   "importThenMergeDesc": "Import files from a remote repo, then merge with local",
-  "saveWithoutTest": "Save without test"
+  "saveWithoutTest": "Save without test",
+  "changes": "Changes",
+  "remoteChanges": "Remote Changes",
+  "localChanges": "Local Changes",
+  "workdirSnapshot": "Workdir Snapshot",
+  "remotePrev": "Remote Prev"
 }
