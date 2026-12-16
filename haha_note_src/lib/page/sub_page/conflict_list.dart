@@ -348,7 +348,7 @@ class ConflictListPageState extends SearchableWidgetState<ConflictListPage> {
 
         // 远程节点相较远程上一节点的变化
         if(remoteOid != null && remotePrevOid != null) MenuItem(
-          value: "compareRemoteToPrev",
+          value: "compareRemotePrevToLatest",
           text: t.remoteChanges +": "+ t.aToBArrowRight(a: remotePrevOid.shortValue(), b: remoteOid.shortValue()),
           onClick: () async {
             _view(item, path: itemPath, oid: remotePrevOid.value, oidRight: remoteOid.value);
@@ -357,7 +357,7 @@ class ConflictListPageState extends SearchableWidgetState<ConflictListPage> {
 
         // 冲突时，本地最新节点到workdir快照的变化
         if(localOid != null && workdirOid != null) MenuItem(
-          value: "compareLocalToWorkdir",
+          value: "compareLocalToWorkdirSnapshot",
           text: t.localChanges +": "+ t.aToBArrowRight(a: localOid.shortValue(), b: workdirOid.shortValue()),
           onClick: () async {
             _view(item, path: itemPath, oid: localOid.value, oidRight: workdirOid.value);
