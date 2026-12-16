@@ -77,7 +77,7 @@ abstract class DropboxOauth2 {
       // true 强制重新让用户手动点允许，可用于让用户重新选择workspace（未测试）；
       // false 若授权过可能会直接静默允许。
       // 默认 false。
-      'force_reapprove': true,
+      'force_reapprove': 'true',
     });
 
     return AuthData(uri: authUri, verifier: verifier, challenge: challenge, state: state);
