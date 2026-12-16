@@ -251,7 +251,7 @@ abstract class UI {
 
   static Future<void> _showMsgNoCatch({
     required String text,
-    int keepInSec = 4,
+    required int keepInSec,
   }) async {
     if(text.isEmpty) {
       return;

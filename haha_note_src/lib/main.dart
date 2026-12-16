@@ -1387,7 +1387,8 @@ class _MyHomePageState extends MyPageState<MyHomePage> {
                 showCheckConflicts = false;
               });
 
-              if(fromDrawer) {
+              if(fromDrawer && !isLandscapeLayout()) {
+                // 横屏Drawer常开，无需popup，若popup且没上级页面，会白屏
                 Navigator.pop(context);
               }
             },

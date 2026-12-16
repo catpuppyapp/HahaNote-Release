@@ -1068,6 +1068,7 @@ Future<SyncResult> doSync(
   bool Function(EncryptedData) predication, {
   ConflictResolveStrategy? conflictResolveStrategy,
   required final bool silentOverwriteWorkdirFileIfItIsEmptyWhenConflict,
+
   // 不需要此参数了，因为本地会检查到远程已删除，但本地还存在的file info，
   // 然后删除他们关联的oid，并且最后远程已删除对应fileinfo或msg的最新map会覆盖本地的map
   // required Set<String>? deletedFileInfoOrMsgs,
