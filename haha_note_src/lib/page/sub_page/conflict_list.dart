@@ -293,39 +293,34 @@ class ConflictListPageState extends SearchableWidgetState<ConflictListPage> {
       selected: isItemSelected(item),
       onLongPress: onLongPress,
       menuItems: [
-        if(remoteOid != null)
-        MenuItem(
+        if(remoteOid != null) MenuItem(
           value: "remote",
           text: t.remote + ": " + remoteOid.shortValue(),
           onClick: () async {
             _view(item, path: itemPath, oid: remoteOid.value);
           },
         ),
-        if(localOid != null)
-        MenuItem(
+        if(localOid != null) MenuItem(
           value: "local",
           text: t.local + ": " + localOid.shortValue(),
           onClick: () async {
             _view(item, path: itemPath, oid: localOid.value);
           },
         ),
-        if(workdirOid != null)
-        MenuItem(
+        if(workdirOid != null) MenuItem(
           value: "workdirSnapshot",
           text: t.workdirSnapshot + ": " + workdirOid.shortValue(),
           onClick: () async {
             _view(item, path: itemPath, oid: workdirOid.value);
           },
         ),
-
-        if(remotePrevOid != null)
-          MenuItem(
-            value: "remotePrev",
-            text: t.remotePrev + ": " + remotePrevOid.shortValue(),
-            onClick: () async {
-              _view(item, path: itemPath, oid: remotePrevOid.value);
-            },
-          ),
+        if(remotePrevOid != null) MenuItem(
+          value: "remotePrev",
+          text: t.remotePrev + ": " + remotePrevOid.shortValue(),
+          onClick: () async {
+            _view(item, path: itemPath, oid: remotePrevOid.value);
+          },
+        ),
 
         // 对比存在覆盖关系的版本：
         // 1. 被覆盖的版本和覆盖它的版本的区别（点击条目时的默认行为，默认是workdir覆盖remote，日后可能提供相反的选项，但没必要，所以大概率不会提供）
