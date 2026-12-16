@@ -333,8 +333,8 @@ class ConflictListPageState extends SearchableWidgetState<ConflictListPage> {
         if((remoteOid != null && workdirOid != null)
             || (localOid != null && workdirOid != null))
         MenuItem.divider,
-        if(remoteOid != null && workdirOid != null)
-        MenuItem(
+
+        if(remoteOid != null && workdirOid != null) MenuItem(
           value: "compareOverwrittenToOverwriter",
           // can assert not null due to 上面判断了 remoteOid != null 和 workdirOid != null
           text: t.changes +": "+ t.aToBArrowRight(a: getOverwritten()!.shortValue(), b: getOverwriter()!.shortValue()),
@@ -343,16 +343,14 @@ class ConflictListPageState extends SearchableWidgetState<ConflictListPage> {
             compareOverwrittenToOverwriter();
           },
         ),
-        if(remoteOid != null && remotePrevOid != null)
-          MenuItem(
-            value: "compareRemoteToPrev",
-            text: t.remoteChanges +": "+ t.aToBArrowRight(a: remotePrevOid.shortValue(), b: remoteOid.shortValue()),
-            onClick: () async {
-              _view(item, path: itemPath, oid: remotePrevOid.value, oidRight: remoteOid.value);
-            },
-          ),
-        if(localOid != null && workdirOid != null)
-        MenuItem(
+        if(remoteOid != null && remotePrevOid != null) MenuItem(
+          value: "compareRemoteToPrev",
+          text: t.remoteChanges +": "+ t.aToBArrowRight(a: remotePrevOid.shortValue(), b: remoteOid.shortValue()),
+          onClick: () async {
+            _view(item, path: itemPath, oid: remotePrevOid.value, oidRight: remoteOid.value);
+          },
+        ),
+        if(localOid != null && workdirOid != null) MenuItem(
           value: "compareLocalToWorkdir",
           text: t.localChanges +": "+ t.aToBArrowRight(a: localOid.shortValue(), b: workdirOid.shortValue()),
           onClick: () async {
