@@ -1,10 +1,12 @@
 import 'dart:io';
 
-import 'package:hahanote_app/hahanote_lib_sync/log.dart';
-import 'package:hahanote_app/hahanote_lib_sync/remotes/base/my_http_overrides.dart';
+import 'package:flutter/material.dart';
 import 'package:hahanote_app/config/app_config.dart';
 import 'package:hahanote_app/config/display_mode.dart';
+import 'package:hahanote_app/config/language_util.dart';
 import 'package:hahanote_app/constants/cons.dart';
+import 'package:hahanote_app/hahanote_lib_sync/log.dart';
+import 'package:hahanote_app/hahanote_lib_sync/remotes/base/my_http_overrides.dart';
 import 'package:hahanote_app/i18n/strings.g.dart';
 import 'package:hahanote_app/main.dart';
 import 'package:hahanote_app/native_util/open_file.dart';
@@ -13,7 +15,6 @@ import 'package:hahanote_app/util/fs.dart';
 import 'package:hahanote_app/util/util.dart';
 import 'package:hahanote_app/widget/base_layout.dart';
 import 'package:hahanote_app/widget/dialogs.dart';
-import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../hahanote_lib_sync/on_off_util.dart';
@@ -104,7 +105,7 @@ class SettingsPageState extends State<SettingsPage> {
       proxyUser.text = _appConfig.syncConfig.proxyUser;
       proxyPassword.text = _appConfig.syncConfig.proxyPassword;
 
-      languageList = [languageAuto, ...AppLocaleUtils.supportedLocalesRaw];
+      languageList = [LanguageUtil.langCodeAuto, ...AppLocaleUtils.supportedLocalesRaw];
     }catch(e) {
       err = e.toString();
     }finally {
@@ -271,15 +272,15 @@ class SettingsPageState extends State<SettingsPage> {
           ListTile(
             leading: Icon(Icons.language),
             title: getTitle(t.language),
-            subtitle: getSubtitle(_appConfig.getCurLanguageText()),
+            subtitle: getSubtitle(LanguageUtil.getLanguageText(langCode: _appConfig.getCurLanguageCode())),
             onTap: () {
               Dialogs.showSingleClickablePlainDialog(
                 context,
                 languageList,
-                selected: (it) => it == _appConfig.getCurLanguageText(),
-                itemText: (it) => it,
+                selected: (it) => it == _appConfig.getCurLanguageCode(),
+                itemText: (it) => LanguageUtil.getLanguageText(langCode: it),
                 onClick: (it) async {
-                  if(it == _appConfig.getCurLanguageText()) {
+                  if(it == _appConfig.getCurLanguageCode()) {
                     return;
                   }
 

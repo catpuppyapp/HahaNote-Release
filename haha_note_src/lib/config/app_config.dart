@@ -1,17 +1,17 @@
-
 import 'dart:convert';
 
+import 'package:hahanote_app/db/db.dart';
+import 'package:hahanote_app/ext/iterable_ext.dart';
 import 'package:hahanote_app/hahanote_lib_sync/app.dart';
 import 'package:hahanote_app/hahanote_lib_sync/exception/exception.dart';
 import 'package:hahanote_app/hahanote_lib_sync/serialization/json.dart';
 import 'package:hahanote_app/hahanote_lib_sync/sync_config.dart';
-import 'package:hahanote_app/db/db.dart';
-import 'package:hahanote_app/ext/iterable_ext.dart';
 import 'package:hahanote_app/i18n/strings.g.dart';
 import 'package:hahanote_app/native_util/open_file.dart';
 import 'package:hahanote_app/util/util.dart';
 
 import 'display_mode.dart';
+import 'language_util.dart';
 
 part 'app_config.g.dart';
 
@@ -21,7 +21,6 @@ const _TAG = "app_config.dart";
 AppConfig? _config = null;
 bool _inited = false;
 
-const languageAuto = "Auto";
 
 @myJsonSerializable
 class AppConfig {
@@ -145,9 +144,10 @@ class AppConfig {
     return t.builtIn;
   }
 
-  String getCurLanguageText() {
-    return language.isEmpty ? languageAuto : language;
+  String getCurLanguageCode() {
+    return language.isEmpty ? LanguageUtil.langCodeAuto : language;
   }
+
 
   String getCurDisplayModeText() {
     return DisplayMode.toText(displayMode);
