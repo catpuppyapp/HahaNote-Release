@@ -1,5 +1,10 @@
 
 ---
+1.0.21+22 20261217:
+- supports view remote changes of conflict item
+- 冲突条目支持预览远程修改
+
+---
 1.0.20+21 20261208:
 - adjust ui
 - 调整ui

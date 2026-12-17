@@ -8,8 +8,8 @@ import '../i18n/strings.g.dart';
 import '../util/app_info.dart';
 
 const _changelog = """
-- adjust ui
-- 调整ui
+- supports view remote changes of conflict item
+- 冲突条目支持预览远程修改
 """;
 
 class ChangelogDialog extends StatelessWidget {
