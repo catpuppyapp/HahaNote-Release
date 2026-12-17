@@ -340,5 +340,7 @@
   "remoteChanges": "Remote Changes",
   "localChanges": "Local Changes",
   "workdirSnapshot": "Workdir Snapshot",
-  "remotePrev": "Remote Prev"
+  "remotePrev": "Remote Prev",
+  "createdBy": "Created by",
+  "deletedBy": "Deleted by"
 }

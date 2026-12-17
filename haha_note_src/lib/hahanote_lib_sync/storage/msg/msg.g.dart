@@ -21,6 +21,9 @@ Msg _$MsgFromJson(Map<String, dynamic> json) => Msg(
   checked: json['checked'] as bool? ?? false,
   resolved: json['resolved'] as bool? ?? false,
   remark: json['remark'] as String? ?? '',
+  createdBy: json['createdBy'] == null
+      ? null
+      : Client.fromJson(json['createdBy'] as Map<String, dynamic>),
   data: json['data'] as Map<String, dynamic>?,
 );
 
@@ -33,6 +36,7 @@ Map<String, dynamic> _$MsgToJson(Msg instance) => <String, dynamic>{
   'checked': instance.checked,
   'resolved': instance.resolved,
   'remark': instance.remark,
+  'createdBy': instance.createdBy?.toJson(),
   'data': instance.data,
 };
 

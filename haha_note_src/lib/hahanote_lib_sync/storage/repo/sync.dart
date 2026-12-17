@@ -1305,6 +1305,7 @@ Future<SyncResult> doSync(
       // 内容冲突
       title: "",  // 没必要记什么东西，浪费空间，若要取path，可去msgData里取
       type: MsgType.conflict,
+      createdBy: client,
       data: msgData.toJson()
     );
 

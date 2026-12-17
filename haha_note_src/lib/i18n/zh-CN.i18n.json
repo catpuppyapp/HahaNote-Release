@@ -340,5 +340,7 @@
   "remoteChanges": "远程修改",
   "localChanges": "本地修改",
   "workdirSnapshot": "工作目录快照",
-  "remotePrev": "远程上一版本"
+  "remotePrev": "远程上一版本",
+  "createdBy": "创建者",
+  "deletedBy": "删除者"
 }

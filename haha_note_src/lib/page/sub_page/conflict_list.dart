@@ -18,6 +18,7 @@ import 'package:hahanote_app/widget/custom_list_view.dart';
 import 'package:hahanote_app/widget/dialogs.dart' show Dialogs;
 import 'package:path/path.dart' as p;
 
+import '../../hahanote_lib_sync/client/client.dart';
 import '../../hahanote_lib_sync/storage/files/file_path.dart';
 import '../../ui/ui.dart';
 
@@ -53,7 +54,7 @@ class ConflictListPage extends StatefulWidget {
 class ConflictListPageState extends SearchableWidgetState<ConflictListPage> {
   RepoEntity? openedRepo;
   Repo? repo;
-
+  Client? curClient;
 
   @override
   void initBase() {
@@ -152,6 +153,7 @@ class ConflictListPageState extends SearchableWidgetState<ConflictListPage> {
 
     final repo = await Repo.open(repoFromDb.path);
     this.repo = repo;
+    curClient = repo.client;
     final list = await repo.getConflictMsgs();
     // 时间降序排列
     list.sort((it1, it2) => it2.createTime.utcMs.compareTo(it1.createTime.utcMs));
@@ -216,6 +218,8 @@ class ConflictListPageState extends SearchableWidgetState<ConflictListPage> {
     final filePath = FilePath.fromString(itemPath);
     final parentPath = filePath.parent().toUnixPathStr();
     final resolveStrategyIsWorkdirOverwriteRemote = itemData.resolveStrategy == ConflictResolveStrategy.workdirOverwriteRemote.value;
+    final createdById = item.createdBy?.id ?? "";
+    final createdByName = item.createdBy?.name ?? "";
 
     void onLongPress() {
       setState(() {
@@ -268,6 +272,7 @@ class ConflictListPageState extends SearchableWidgetState<ConflictListPage> {
         LabelValue(label: t.createTime, value: formatDateTimeHumanFriendly(item.createTime.toDateTime()), icon: Icons.access_time_outlined),
         LabelValue(label: t.resolveStrategy, value: itemData.resolveStrategyToText(), icon: Icons.category_outlined),
         LabelValue(label: t.note, value: ConflictResolveStrategy.genWhoOverwriteWho(itemData), icon: Icons.notes),
+        if(createdByName.isNotEmpty) LabelValue(label: t.createdBy, value: createdByName, icon: Icons.devices, valueFontWeight: createdById == curClient?.id ? FontWeight.bold : null),
       ],
       // 选择模式开，则切换选择；选择模式关则预览被覆盖的版本
       onTap: () {
@@ -416,6 +421,7 @@ class ConflictListPageState extends SearchableWidgetState<ConflictListPage> {
         item.oid.value == keyword ||  // 可精确匹配完整oid
         formatDateTimeHumanFriendly(item.createTime.toDateTime()).toLowerCase().contains(keyword) ||
         itemData.resolveStrategyToText().toLowerCase().contains(keyword) ||
+        (item.createdBy?.name ?? "").toLowerCase().contains(keyword) ||
         ConflictResolveStrategy.genWhoOverwriteWho(itemData).toLowerCase().contains(keyword);
   }
 

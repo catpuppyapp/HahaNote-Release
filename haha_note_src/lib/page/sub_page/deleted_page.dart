@@ -4,6 +4,7 @@ import 'package:hahanote_app/constants/cons.dart' show Cons;
 import 'package:hahanote_app/db/db.dart';
 import 'package:hahanote_app/db/entity/repo_entity.dart';
 import 'package:hahanote_app/ext/state_ext.dart';
+import 'package:hahanote_app/hahanote_lib_sync/client/client.dart';
 import 'package:hahanote_app/hahanote_lib_sync/remotes/base/remote.dart';
 import 'package:hahanote_app/hahanote_lib_sync/storage/files/file_info.dart';
 import 'package:hahanote_app/hahanote_lib_sync/storage/repo/repo.dart' show Repo;
@@ -44,6 +45,7 @@ class DeletedPage extends StatefulWidget {
 class DeletedPageState extends SearchableWidgetState<DeletedPage> {
   RepoEntity? openedRepo;
   Repo? repo;
+  Client? curClient;
 
   Future<void> _view(FileInfo item) async {
     if(!mounted) return;
@@ -172,6 +174,7 @@ class DeletedPageState extends SearchableWidgetState<DeletedPage> {
 
     final repo = await Repo.open(repoFromDb.path);
     this.repo = repo;
+    curClient = repo.client;
     final list = await repo.getDeletedFiles();
     // 删除时间降序排列
     list.sort((it1, it2) => it2.getLatestVersion().createTime.utcMs.compareTo(it1.getLatestVersion().createTime.utcMs));
@@ -294,6 +297,7 @@ class DeletedPageState extends SearchableWidgetState<DeletedPage> {
             value: formatDateTimeHumanFriendly(curNode.createTime.toDateTime()),
             icon: Icons.access_time_outlined
         ),
+        LabelValue(label: t.deletedBy, value: curNode.client.name, icon: Icons.devices, valueFontWeight: curNode.client.id == curClient?.id ? FontWeight.bold : null),
       ],
       onTap: () {
         if(HardwareKeyUtil.isShiftPressed()) {
@@ -350,10 +354,11 @@ class DeletedPageState extends SearchableWidgetState<DeletedPage> {
     final lastNode = item.lastNode();  // 显示和预览的是删除节点之前的节点的oid
     final curNode = item.curNode();  // 最新节点必然是已删除，所以用这个取删除时间
     return item.path.toLowerCase().contains(keyword) ||
-        lastNode?.oid.shortValue().toLowerCase().contains(keyword) == true ||
-        lastNode?.oid.value == keyword ||  // 可精确匹配完整oid
-        Fs.readableSize(lastNode?.fileSizeInBytes ?? 0).toLowerCase().contains(keyword) ||
-        formatDateTimeHumanFriendly(curNode.createTime.toDateTime()).toLowerCase().contains(keyword);
+      lastNode?.oid.shortValue().toLowerCase().contains(keyword) == true ||
+      lastNode?.oid.value == keyword ||  // 可精确匹配完整oid
+      Fs.readableSize(lastNode?.fileSizeInBytes ?? 0).toLowerCase().contains(keyword) ||
+      curNode.client.name.toLowerCase().contains(keyword) ||
+      formatDateTimeHumanFriendly(curNode.createTime.toDateTime()).toLowerCase().contains(keyword);
 
   }
 

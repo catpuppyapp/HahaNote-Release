@@ -380,6 +380,8 @@ class TranslationsZhCn with BaseTranslations<AppLocale, Translations> implements
 	@override String get localChanges => '本地修改';
 	@override String get workdirSnapshot => '工作目录快照';
 	@override String get remotePrev => '远程上一版本';
+	@override String get createdBy => '创建者';
+	@override String get deletedBy => '删除者';
 }
 
 /// The flat map containing all translations for locale <zh-CN>.
@@ -732,6 +734,8 @@ extension on TranslationsZhCn {
 			'localChanges' => '本地修改',
 			'workdirSnapshot' => '工作目录快照',
 			'remotePrev' => '远程上一版本',
+			'createdBy' => '创建者',
+			'deletedBy' => '删除者',
 			_ => null,
 		};
 	}

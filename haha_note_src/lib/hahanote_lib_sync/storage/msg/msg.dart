@@ -14,6 +14,8 @@ import 'package:hahanote_app/hahanote_lib_sync/storage/versioning/version.dart';
 import 'package:hahanote_app/hahanote_lib_sync/time/time_data.dart';
 import 'package:hahanote_app/hahanote_lib_sync/utils.dart';
 
+import '../../client/client.dart';
+
 part 'msg.g.dart';
 
 @myJsonSerializable
@@ -36,6 +38,9 @@ class Msg implements JsonByteStream, RelatedOids, Oidlize {
   /// 备注，用户可以给冲突消息添加备注，普通消息也可添加备注
   String remark;
 
+  /// msg created on which client
+  Client? createdBy;
+
 
 
 
@@ -52,6 +57,7 @@ class Msg implements JsonByteStream, RelatedOids, Oidlize {
     this.checked = false,
     this.resolved = false,
     this.remark = '',
+    this.createdBy,
     Map<String, dynamic>? data
   })
     : type = type ?? MsgType.normal,
@@ -124,21 +130,41 @@ class Msg implements JsonByteStream, RelatedOids, Oidlize {
 
   @override
   String toString() {
-    return 'Msg{type: $type, title: $title, text: $text, oid: $oid, createTime: $createTime, data: $data}';
+    return 'Msg{type: $type, title: $title, text: $text, oid: $oid, createTime: $createTime, checked: $checked, resolved: $resolved, remark: $remark, createdBy: $createdBy, data: $data}';
   }
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
-          other is Msg && runtimeType == other.runtimeType &&
-              type == other.type && title == other.title && text == other.text && oid == other.oid &&
-              createTime == other.createTime && mapEquals(data, other.data);
+    identical(this, other) ||
+    other is Msg &&
+      runtimeType == other.runtimeType &&
+      type == other.type &&
+      title == other.title &&
+      text == other.text &&
+      oid == other.oid &&
+      createTime == other.createTime &&
+      checked == other.checked &&
+      resolved == other.resolved &&
+      remark == other.remark &&
+      createdBy == other.createdBy &&
+      mapEquals(data, other.data);
 
   @override
-  int get hashCode => Object.hash(type, title, text, oid, createTime, data);
-
-
-
+  int get hashCode => Object.hash(
+    type,
+    title,
+    text,
+    oid,
+    createTime,
+    checked,
+    resolved,
+    remark,
+    createdBy,
+    data,
+  );
+   
+  
+  
 }
 
 @myJsonSerializable

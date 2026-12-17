@@ -1067,6 +1067,12 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 
 	/// en: 'Remote Prev'
 	String get remotePrev => 'Remote Prev';
+
+	/// en: 'Created by'
+	String get createdBy => 'Created by';
+
+	/// en: 'Deleted by'
+	String get deletedBy => 'Deleted by';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -1419,6 +1425,8 @@ extension on Translations {
 			'localChanges' => 'Local Changes',
 			'workdirSnapshot' => 'Workdir Snapshot',
 			'remotePrev' => 'Remote Prev',
+			'createdBy' => 'Created by',
+			'deletedBy' => 'Deleted by',
 			_ => null,
 		};
 	}
