@@ -603,6 +603,12 @@ class _ViewObjectPageState extends MyPageState<ViewObjectPage> {
       });
     }
 
+    // 不要加flag判断是否加载过文件，
+    // 如果改成仅在确实加载过才恢复滚动位置，
+    // 可能和出现滚动位置出错的bug，
+    // 不确定具体原因，可能是loading时，会把页面内容换成 loading 文案，然后再恢复，
+    // 导致位置滚动丢失，最简单的处理方法就是只要没出错都尝试恢复滚动位置，
+    // 或者以后改进loading，不要让它和内容占用相同的父组件。
     // do on loaded if no error
     if(loadingContentErr.isEmpty) {
       await onLoaded?.call();
