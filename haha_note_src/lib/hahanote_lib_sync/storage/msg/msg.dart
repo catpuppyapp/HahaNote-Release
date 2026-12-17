@@ -239,7 +239,7 @@ class MsgDataConflict {
 
   @override
   String toString() {
-    return 'MsgDataConflict{path: $path, localOid: $localOid, workdirOid: $workdirOid, remoteOid: $remoteOid, resolveStrategy: $resolveStrategy}';
+    return 'MsgDataConflict{path: $path, localOid: $localOid, workdirOid: $workdirOid, remoteOid: $remoteOid, remotePrevOid: $remotePrevOid, resolveStrategy: $resolveStrategy}';
   }
 
   @override
@@ -250,12 +250,13 @@ class MsgDataConflict {
               localOid == other.localOid &&
               workdirOid == other.workdirOid &&
               remoteOid == other.remoteOid &&
+              remotePrevOid == other.remotePrevOid &&
               resolveStrategy == other.resolveStrategy;
 
   @override
   int get hashCode =>
       Object.hash(path, localOid, workdirOid,
-          remoteOid, resolveStrategy);
+          remoteOid, remotePrevOid, resolveStrategy);
 
 
   // 同步时自动处理，接受的那个版本(不是用户手动选择的，用户手动选择的不会记)
@@ -275,11 +276,12 @@ class MsgDataConflict {
 }
 
 //冲突文件目标类型
-abstract class MsgDataConflictTargetType {
-  static final local = "local";
-  static final workdir = "workdir";
-  static final remote = "remote";
-}
+// abstract class MsgDataConflictTargetType {
+//   static const local = "local";
+//   static const workdir = "workdir";
+//   static const remote = "remote";
+//   static const remotePrev = "remotePrev";
+// }
 
 // @Deprecated('如果文件变成目录，直接当文件已删除，不算冲突了')
 // @myJsonSerializable

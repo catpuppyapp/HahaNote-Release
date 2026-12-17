@@ -61,7 +61,7 @@ Future<void> showChangelogDialog(BuildContext context, {required Future<void> Fu
   await onClose();
 }
 
-Future<void> showChangeLogDialogIfNeed(BuildContext context) async {
+Future<void> showChangelogDialogIfNeed(BuildContext context) async {
   if(appVersionUpdated) {
     await showChangelogDialog(context, onClose: () async {});
   }

@@ -607,27 +607,31 @@ class _MyHomePageState extends MyPageState<MyHomePage> {
 
     disposed = false;
 
-    showChangeLogDialogIfNeed(context);
     loadHome();
 
-    // 初次使用，可能需要弹窗之类的
-    if(AppConfig.getConfig().isFirstUse) {
-      // 若是安卓且是初次使用，显示请求权限 dialog
-      if(Platform.isAndroid) {
-        // 如果不加这个，可能会报错，因为当前widget还没就绪
-        WidgetsBinding.instance.addPostFrameCallback((_) async {
-          await showRequestPermissionDialogIfIsAndroid(
-            context,
-            showMsg: showMsg,
-          );
-        });
-      }
-
+    // 若初次使用，可能需要弹窗之类的
+    bool isAndroidAndFirstUse = Platform.isAndroid && AppConfig.getConfig().isFirstUse;
+    // 若是安卓且是初次使用，显示请求权限 dialog
+    if(isAndroidAndFirstUse) {
       // 设置为false，避免再次弹窗
       AppConfig.update((it) async {
         it.isFirstUse = false;
       });
     }
+
+    // 如果不加这个，可能会报错，因为当前widget还没就绪
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // show changelog dialog
+      await showChangelogDialogIfNeed(context);
+
+      // show permission dialog
+      if(isAndroidAndFirstUse) {
+        await showRequestPermissionDialogIfIsAndroid(
+          context,
+          showMsg: showMsg,
+        );
+      }
+    });
   }
 
   @override

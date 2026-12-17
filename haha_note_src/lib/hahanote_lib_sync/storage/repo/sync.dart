@@ -151,8 +151,8 @@ class ConflictResolveStrategy {
 
   static String genWhoOverwriteWho(MsgDataConflict msgData) {
     return msgData.resolveStrategy == ConflictResolveStrategy.workdirOverwriteRemote.value
-      ? "${msgData.workdirOid?.shortValue()} overwrite ${msgData.remoteOid?.shortValue()}"
-      : "${msgData.remoteOid?.shortValue()} overwrite ${msgData.workdirOid?.shortValue()}";
+      ? "${msgData.workdirOid?.shortValue()} overwrote ${msgData.remoteOid?.shortValue()}"
+      : "${msgData.remoteOid?.shortValue()} overwrote ${msgData.workdirOid?.shortValue()}";
   }
 }
 //
