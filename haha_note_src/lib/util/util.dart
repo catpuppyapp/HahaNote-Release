@@ -197,7 +197,8 @@ Future<bool> openWithInternalEditor(
   // 注意：如果选中的外部文本编辑器是SYSTEM：
   // 1. 直接点击非文本文件也会进入此if打开，会弹出对应文件类型的程序选择器
   final textEditorPackageName = AppConfig.getConfig().textEditorPackageName;
-  if(Platform.isAndroid && textEditorPackageName.isNotEmpty) {
+  // if(Platform.isAndroid && textEditorPackageName.isNotEmpty) {  // 取消注释这行 则 使用flutter的文本编辑器，性能差
+  if(Platform.isAndroid) {  // 使用android专门写的原生文本编辑器，性能更好
     try {
       await NativeOpenFile.openFileOnAndroid(
         path: path,

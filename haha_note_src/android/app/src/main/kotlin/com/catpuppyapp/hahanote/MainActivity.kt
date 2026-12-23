@@ -123,16 +123,16 @@ class MainActivity: FlutterActivity() {
                     // 所以只有text类型才指定打开程序，非text类型一律使用系统默认程序打开（弹对应mime的程序选择器）
                     // 若不判断mime类型是否text，则会错误使用文本编辑器的包名打开非文本文件，
                     // 例如：若不判断mime是否是text，就会在包名是PuppyGit，文件是视频类型时，错误地使用PuppyGit打开视频文件
-                    if(mime.startsWith("text/")
-                        && packageName != null
-                        && packageName.isNotEmpty()
-                        && packageName != "SYSTEM"
-                    ) {
-                        // 若包名非SYSTEM，则设置上，将使用指定程序打开文件；
-                        // 否则不设置，将使用系统默认程序打开 （弹对应mime的程序选择器，
-                        // 当mime是text时，则弹出可用的文本编辑器供用户选择）
-                        intent.setPackage(packageName)
-                    }
+                    if(mime.startsWith("text/")) {  // 是文本类型
+                        if(packageName == null || packageName.isEmpty()) {  // 未指定包名
+                            intent.setClass(this, com.catpuppyapp.puppygit.activity.MainActivity::class.java)
+                        }else if(packageName != "SYSTEM") {  // 指定了包名且非SYSTEM
+                            // 若包名非SYSTEM，则设置上，将使用指定程序打开文件；
+                            // 否则不设置，将使用系统默认程序打开 （弹对应mime的程序选择器，
+                            // 当mime是text时，则弹出可用的文本编辑器供用户选择）
+                            intent.setPackage(packageName)
+                        }  //是文本类型 且 包名为SYSTEM，不设置目标Activity，系统弹选择应用弹窗
+                    }  // 非文本类型，不设置包名，系统弹选择应用弹窗
 
                     startActivity(intent)
                     result.success(null)

@@ -276,15 +276,15 @@ object AppModel {
 
         // run once in app process life time start （这些执行一次也行，多次也行，执行多次吧，不然如果开了辅助服务，就算从最近appp列表划掉app也不会杀进程，会导致某些状态不会更新）
         //加载libgit2等库
-        LibLoader.load()
+        // LibLoader.load()
 
         //必须先初始化libgit2，不然会报segment错误
-        Libgit2.init();
+        // Libgit2.init();
 
         //            LibgitTwo.jniTestAccessExternalStorage()
 
         //disable dirs owner validation for libgit2, make it support access external storage path like /sdcard or /storage/emulated/storage
-        Libgit2.optsGitOptSetOwnerValidation(false)
+        // Libgit2.optsGitOptSetOwnerValidation(false)
 
         //set dbHolder ，如果以后使用依赖注入框架，这个需要修改
         AppModel.dbContainer = AppDataContainer(realAppContext)
@@ -500,7 +500,7 @@ object AppModel {
         //            CertMan.loadSysCerts()  //加载系统证书(改用app内嵌证书了，这个默认不用了，会导致启动很慢
 
         // now this only for init "know_hosts" for ssh
-        Lg2HomeUtils.init(AppModel.appDataUnderAllReposDir, applicationContext)
+        // Lg2HomeUtils.init(AppModel.appDataUnderAllReposDir, applicationContext)
 
 
 

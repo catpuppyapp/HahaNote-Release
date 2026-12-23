@@ -9,13 +9,13 @@ public class LibLoader {
     static {
         Log.d(TAG, "loading c libs...");
 
-        System.loadLibrary("crypto");
-        System.loadLibrary("ssl");
-        System.loadLibrary("ssh2");
-        System.loadLibrary("git2");
-//        System.loadLibrary("git2-experimental");
-//        System.loadLibrary("git24j");
-        System.loadLibrary("puppygit");
+//        System.loadLibrary("crypto");
+//        System.loadLibrary("ssl");
+//        System.loadLibrary("ssh2");
+//        System.loadLibrary("git2");
+////        System.loadLibrary("git2-experimental");
+////        System.loadLibrary("git24j");
+//        System.loadLibrary("puppygit");
 
         Log.d(TAG, "c libs loaded");
 
