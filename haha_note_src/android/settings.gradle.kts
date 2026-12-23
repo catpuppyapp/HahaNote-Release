@@ -19,8 +19,18 @@ pluginManagement {
 
 plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
-    id("com.android.application") version "9.5.3" apply false
-    id("org.jetbrains.kotlin.android") version "2.5.0" apply false
+
+    val kotlinVersion = "2.5.0"
+    val androidVersion = "9.5.3"
+    id("com.android.application") version androidVersion apply false
+    id("com.android.library") version androidVersion apply false
+    id("org.jetbrains.kotlin.android") version kotlinVersion apply false
+    id("org.jetbrains.kotlin.plugin.compose") version kotlinVersion apply false
+    id("org.jetbrains.kotlin.plugin.serialization") version kotlinVersion apply false
+    id("com.google.devtools.ksp") version "2.3.6" apply false
+    id("androidx.room") version "2.7.2" apply false
+
 }
+
 
 include(":app")
