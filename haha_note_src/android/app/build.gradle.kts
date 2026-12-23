@@ -155,7 +155,7 @@ dependencies {
 
 
     // OpenPGP API, for sign commits by OpenKeychain or other provider apps
-    implementation("com.github.open-keychain:openpgp-api:v11")
+//    implementation("com.github.open-keychain:openpgp-api:v11")
 
     // file encoding detector
     implementation("com.github.albfernandez:juniversalchardet:2.5.0")
@@ -203,11 +203,11 @@ dependencies {
 
 
     // ktor for http server (git pull/push api)
-    val ktorVersion = "3.2.2"
-    implementation("io.ktor:ktor-server-core:$ktorVersion")
-    implementation("io.ktor:ktor-server-netty:$ktorVersion")
-    implementation("io.ktor:ktor-serialization-kotlinx-json:$ktorVersion")
-    implementation("io.ktor:ktor-server-content-negotiation:$ktorVersion")
+//    val ktorVersion = "3.2.2"
+//    implementation("io.ktor:ktor-server-core:$ktorVersion")
+//    implementation("io.ktor:ktor-server-netty:$ktorVersion")
+//    implementation("io.ktor:ktor-serialization-kotlinx-json:$ktorVersion")
+//    implementation("io.ktor:ktor-server-content-negotiation:$ktorVersion")
 
 
     implementation("at.favre.lib:bcrypt:0.10.2")
