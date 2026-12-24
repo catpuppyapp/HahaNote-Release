@@ -15,7 +15,7 @@ import {
 import "./App.css";
 import { useTranslation } from 'react-i18next';
 import config from './config/config.js'
-
+import { Undo2, Redo2, Save } from 'lucide-react'
 
 
 marked.setOptions({
@@ -70,6 +70,9 @@ export default function App() {
   const [filePath, setFilePath] = useState(null);
   const [dirty, setDirty] = useState(false);
 
+  let lineBreak = "\n";
+  let lineBreakDisplay = "LF";
+
   // 初始化编辑器
   useEffect(() => {
     const view = new EditorView({
@@ -123,79 +126,12 @@ export default function App() {
 
   // 保存文件
   async function saveFile() {
-    let path = filePath;
+    await writeTextFile(filePath, contentRef.current);
 
-    if (!path) {
-      path = await save({
-        title: "保存 Markdown",
-        defaultPath: "untitled.md",
-        filters: [
-          {
-            name: "Markdown",
-            extensions: ["md", "markdown"],
-          },
-        ],
-      });
-
-      if (!path) return;
-    }
-
-    await writeTextFile(path, contentRef.current);
-
-    setFilePath(path);
+    setFilePath(filePath);
     setDirty(false);
   }
 
-  // 另存为
-  async function saveAs() {
-    const path = await save({
-      title: "另存为",
-      defaultPath: filePath || "untitled.md",
-      filters: [
-        {
-          name: "Markdown",
-          extensions: ["md", "markdown"],
-        },
-      ],
-    });
-
-    if (!path) return;
-
-    await writeTextFile(path, contentRef.current);
-
-    setFilePath(path);
-    setDirty(false);
-  }
-
-  // 打开文件
-  async function openFile() {
-    if (dirty) {
-      const confirmed = window.confirm(
-        "当前文件有未保存的修改，确定放弃修改并打开新文件吗？"
-      );
-
-      if (!confirmed) return;
-    }
-
-    const path = await open({
-      title: "打开 Markdown",
-      multiple: false,
-      filters: [
-        {
-          name: "Markdown",
-          extensions: ["md", "markdown", "txt"],
-        },
-      ],
-    });
-
-    if (!path) return;
-
-    const text = await readTextFile(path);
-
-    setEditorContent(text);
-    setFilePath(path);
-    setDirty(false);
-  }
 
   // 快捷键
   useEffect(() => {
@@ -209,10 +145,6 @@ export default function App() {
         saveFile();
       }
 
-      if (key === "o") {
-        e.preventDefault();
-        openFile();
-      }
 
       if (key === "z") {
         e.preventDefault();
@@ -245,7 +177,7 @@ export default function App() {
 
   const filename = filePath
     ? filePath.split(/[\\/]/).pop()
-    : "未命名.md";
+    : "new.md";
 
   return (
     <div className="app">
@@ -260,44 +192,47 @@ export default function App() {
         </div>
 
         <div className="toolbar-actions">
-
-          <button onClick={() => changeLanguage('zh-CN')}>
-            {t('langChinese')}
-          </button>
-
-          <button onClick={() => changeLanguage('en-US')}>
-            {t('langEnglish')}
-          </button>
-
+          <select
+            value={i18n.language}
+            onChange={(e) => changeLanguage(e.target.value)}
+          >
+            <option value="zh-CN">{t('langChinese')}</option>
+            <option value="en-US">{t('langEnglish')}</option>
+          </select>
+          
           <hr />
 
           <button
+            title={t('undo')}
+            aria-label={t('undo')}
             onClick={() =>
               viewRef.current &&
               undo(viewRef.current)
             }
           >
-            {t('undo')}
-
+            <Undo2 size={18} />
           </button>
-
+          
           <button
+            title={t('redo')}
+            aria-label={t('redo')}
             onClick={() =>
               viewRef.current &&
               redo(viewRef.current)
             }
           >
-            {t('redo')}
-
+            <Redo2 size={18} />
           </button>
-
+  
           <button
             className="primary"
+            title={t('save')}
+            aria-label={t('save')}
             onClick={saveFile}
           >
-            {t('save')}
-
+            <Save size={18} />
           </button>
+
         </div>
       </header>
 
@@ -320,11 +255,8 @@ export default function App() {
       </main>
 
       <footer className="statusbar">
-        <span>
-          {dirty ? "未保存" : "已保存"}
-        </span>
-
-        <span>Markdown</span>
+        <span></span>
+        <span>{lineBreakDisplay}</span>
       </footer>
     </div>
   );
