@@ -32,7 +32,7 @@ data class AppSettings(
     //下面的值只有和默认值不同时才会写入配置文件，如果修改默认值，要考虑是否和旧设置项兼容。
     //全局设置
     var startPageMode:Int=startPageMode_rememberLastQuit,
-    var lastQuitHomeScreen:Int= Cons.selectedItem_Repos,
+    var lastQuitHomeScreen:Int= Cons.selectedItem_Editor,
 
     //是否初次使用，对第一次使用的人显示个按钮可长按显示功能的提示弹窗(后来改成设置用户名和邮箱的弹窗了)
     @Deprecated("改成存到prefman了")

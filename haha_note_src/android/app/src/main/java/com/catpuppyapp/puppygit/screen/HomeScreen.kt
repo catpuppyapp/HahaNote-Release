@@ -887,7 +887,7 @@ fun HomeScreen(
                     drawIdList = drawIdList,
                     drawIconList = drawIconList,
                     drawerItemOnClick = drawerItemOnClick,
-                    showExit = false,
+                    showExit = true,
                     filesPageKeepFilterResultOnce = filesPageKeepFilterResultOnce,
 
                 )
