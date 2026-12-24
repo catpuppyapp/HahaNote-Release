@@ -67,14 +67,46 @@
 
         <activity
             android:name="com.catpuppyapp.puppygit.activity.MainActivity"
-            android:exported="false"
+            android:exported="true"
             android:label="@string/editor"
             android:theme="@style/LaunchTheme"
             android:windowSoftInputMode="adjustResize"
             android:launchMode="singleInstance"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize"
 
-            >
+        >
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter android:label="@string/import_str">
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="*/*"/>
+
+            </intent-filter>
+            <intent-filter android:label="@string/import_str">
+                <action android:name="android.intent.action.SEND_MULTIPLE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="*/*"/>
+
+            </intent-filter>
+
+            <intent-filter android:label="@string/edit">
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.EDIT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <!-- support "file://" -->
+                <data android:scheme="file" />
+                <!-- support "content://" -->
+                <data android:scheme="content" />
+
+                <!-- mime type, can have more than 1 -->
+                <data android:mimeType="text/*" />
+                <data android:mimeType="*/*" />
+
+            </intent-filter>
 
         </activity>
 
