@@ -546,10 +546,7 @@ fun FilesInnerPage(
         if (isFileChooser) "" else stringResource(R.string.open),  //用内部编辑器打开，得加个这个选项，因为如果自动判断文件该用外部程序打开，但又没对应的外部程序，用户又想用内部编辑器打开，但文件管理器又判断文件该用内部文件打开，就死局了，所以得加这个选项
         if (isFileChooser) "" else stringResource(R.string.open_as),
         stringResource(R.string.rename),
-        if (isFileChooser) "" else if (proFeatureEnabled(applyPatchTestPassed)) stringResource(R.string.apply_as_patch) else "",  //应用patch，弹窗让用户选仓库，然后可对仓库应用patch
-        if (isFileChooser) "" else stringResource(R.string.file_history),
         stringResource(R.string.copy_full_path),
-        if (isFileChooser) "" else stringResource(R.string.copy_repo_relative_path),
         stringResource(R.string.details),
         stringResource(R.string.share),
         stringResource(R.string.delete),
@@ -559,9 +556,6 @@ fun FilesInnerPage(
     val dirMenuKeyTextList = listOf(
         stringResource(R.string.rename),
         stringResource(R.string.copy_full_path),
-        if (isFileChooser) "" else stringResource(R.string.copy_repo_relative_path),
-        if (isFileChooser) "" else stringResource(R.string.import_as_repo),
-        if (isFileChooser) "" else stringResource(R.string.init_repo),
         stringResource(R.string.add_storage_path),
         stringResource(R.string.details),
         stringResource(R.string.delete),
@@ -838,40 +832,10 @@ fun FilesInnerPage(
 
             Unit
         },
-//        editWith@{ item:FileItemDto ->
-//            val isSuccess = FsUtils.openFileAsEditMode(appContext, File(item.fullPath))
-//            if(!isSuccess) {
-//                Msg.requireShow(appContext.getString(R.string.open_file_edit_mode_err_maybe_try_view))
-//                changeStateTriggerRefreshPage(needRefreshFilesPage)
-//                //如果后面还有代码，需要在这return
-//            }
-//            Unit
-//        },
-//        viewWith@{ item:FileItemDto ->
-//            val isSuccess = FsUtils.openFileAsViewMode(appContext, File(item.fullPath))
-//            if(!isSuccess) {
-//                Msg.requireShow(appContext.getString(R.string.open_file_with_view_mode_err))
-//                changeStateTriggerRefreshPage(needRefreshFilesPage)
-//                //如果后面还有代码，需要在这return
-//            }
-//            Unit
-//        },
         renameFile,
-        applyAsPatch@{ item: FileItemDto ->
-            initApplyAsPatchDialog(item)
-//            Unit  // for make return type is Unit, or specify type at declare statement
-        },
-//        copyPath@{
-//            copyPath(it.fullPath)
-//        },
-
-
         copyFullPath@{
             copyThenShowCopied(it.fullPath)
         },
-
-
-
         details@{
             initDetailsDialog(listOf(it))
         },
@@ -883,32 +847,11 @@ fun FilesInnerPage(
         delete@{
             initDelFileDialog(listOf(it))
         }
-
-//        export@{ item:FileItemDto ->
-//            val ret = FsUtils.getAppDirUnderPublicDocument()
-//            if(ret.hasError()) {
-//                Msg.requireShow(appContext.getString(R.string.open_public_folder_err))
-//                return@export
-//            }
-//
-//            // 测试结果，成功！）这个如果成功，替换成批量复制，把那个函数抽出来，加两个参数，一个目标路径，一个是否移动，就行了
-//            val src = File(item.fullPath)
-//            val target = File(ret.data!!.canonicalPath, src.name)
-//            src.copyTo(target, false)
-//            Msg.requireShow(appContext.getString(R.string.success))
-//        }
     )
     val dirMenuKeyActList = listOf(
         renameFile,
         copyFullPath@{
             copyThenShowCopied(it.fullPath)
-        },
-
-        importAsRepo@{
-            initImportAsRepoDialog(listOf(it.fullPath))
-        },
-        initRepo@{
-            initInitRepoDialog(listOf(it.fullPath))
         },
         addStoragePath@{
             addStoragePath(it.fullPath)
@@ -1443,42 +1386,6 @@ fun FilesInnerPage(
                                                     copyThenShowCopied(it.fullPath)
                                                 }
                                             )
-
-
-                                            if (isFileChooser.not()) {
-                                                DropdownMenuItem(
-                                                    enabled = enableMenuItem,
-                                                    text = { Text(stringResource(R.string.import_as_repo)) },
-                                                    onClick = {
-                                                        breadCrumbDropDownMenuExpandState.value = false
-                                                        initImportAsRepoDialog(listOf(it.fullPath))
-                                                    }
-                                                )
-                                                DropdownMenuItem(
-                                                    enabled = enableMenuItem,
-                                                    text = { Text(stringResource(R.string.init_repo)) },
-                                                    onClick = {
-                                                        breadCrumbDropDownMenuExpandState.value = false
-                                                        initInitRepoDialog(listOf(it.fullPath))
-                                                    }
-                                                )
-                                                DropdownMenuItem(
-                                                    enabled = enableMenuItem,
-                                                    text = { Text(stringResource(R.string.show_in_repos)) },
-                                                    onClick = {
-                                                        breadCrumbDropDownMenuExpandState.value = false
-                                                        showInRepos(it.fullPath)
-                                                    }
-                                                )
-                                                DropdownMenuItem(
-                                                    enabled = enableMenuItem,
-                                                    text = { Text(stringResource(R.string.show_in_changelist)) },
-                                                    onClick = {
-                                                        breadCrumbDropDownMenuExpandState.value = false
-                                                        showInChangeList(it.fullPath)
-                                                    }
-                                                )
-                                            }
 
 
                                             DropdownMenuItem(
@@ -2369,25 +2276,14 @@ fun FilesInnerPage(
         }
 
         val selectionModeMoreItemTextList = (listOf(
-            stringResource(id = R.string.ignore),
-            stringResource(id = R.string.remove_from_git),
             stringResource(id = R.string.details),
             stringResource(R.string.share),
-
-            if (proFeatureEnabled(importReposFromFilesTestPassed)) stringResource(id = R.string.import_as_repo) else "",  // empty string will be ignore when display menu items
-            if (proFeatureEnabled(initRepoFromFilesPageTestPassed)) stringResource(id = R.string.init_repo) else "",
             stringResource(R.string.add_storage_path),
             if (showImportForBottomBar) stringResource(R.string.import_str) else "", // 底栏没必要显示import，避免以后修改，保留代码，用开关变量控制是否显示
             stringResource(R.string.export),
         ))
 
         val selectionModeMoreItemOnClickList = (listOf(
-            ignore@{
-                showIgnoreDialog.value = true
-            },
-            removeFromGit@{
-                showRemoveFromGitDialog.value = true
-            },
             details@{
                 initDetailsDialog(selectedItems.value.toList())
             },
@@ -2395,24 +2291,6 @@ fun FilesInnerPage(
             share@{
                 shareFiles(selectedItems.value)
             },
-
-            importAsRepo@{
-                initImportAsRepoDialog(
-                    selectedItems.value.filterAndMap(
-                        predicate = { it.isDir },
-                        transform = { it.fullPath }
-                    )
-                )
-            },
-            initRepo@{
-                initInitRepoDialog(
-                    selectedItems.value.filterAndMap(
-                        predicate = { it.isDir },
-                        transform = { it.fullPath }
-                    )
-                )
-            },
-
             addStoragePath@{
                 val selectedItems = selectedItems.value
                 if(selectedItems.isEmpty()) {
@@ -2462,15 +2340,8 @@ fun FilesInnerPage(
         val hasFileSelected = { selectedItems.value.any { it.isFile } }
 
         val selectionModeMoreItemEnableList = (listOf(
-            hasItemSelected, //是否启用ignore
-            hasItemSelected, //是否启用remove from git
             hasItemSelected, //是否启用details
             hasFileSelected, // enable `Share` or not
-
-//            {selectedItems.value.indexOfFirst{it.isDir} != -1}  //enable import as repo. (if has dirs in selected items, then enable else disbale) (after clicked then check better than check at every time selected list change)
-            hasDirSelected,  // import as repos
-            hasDirSelected, // init repo
-
             hasDirSelected, // addStoragePath
 
             //是否启用import （这个实际上已经弃用了，挪顶栏了，但这个函数要保留占位）

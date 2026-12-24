@@ -426,16 +426,6 @@ fun EditorPageActions(
                 }
             )
 
-            DropdownMenuItem(
-                enabled = enableMenuItem,
-
-                text = { Text(stringResource(R.string.file_history)) },
-                onClick = {
-                    editorPageRequest.value = PageRequest.requireGoToFileHistory
-
-                    closeMenu()
-                }
-            )
 
 
             if(!isSubPageMode) {
