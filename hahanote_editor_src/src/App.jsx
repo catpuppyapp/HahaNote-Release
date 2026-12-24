@@ -7,7 +7,6 @@ import { markdown } from "@codemirror/lang-markdown";
 import { undo, redo } from "@codemirror/commands";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
-import { open, save } from "@tauri-apps/plugin-dialog";
 import {
   readTextFile,
   writeTextFile,
@@ -16,6 +15,9 @@ import "./App.css";
 import { useTranslation } from 'react-i18next';
 import config from './config/config.js'
 import { Undo2, Redo2, Save } from 'lucide-react'
+import { invoke } from '@tauri-apps/api/core'
+
+const args = await invoke('get_launch_args')
 
 
 marked.setOptions({
@@ -55,7 +57,7 @@ export default function App() {
     i18n.changeLanguage(lang)
 
     // 修改
-    config.language = 'en-US'
+    config.language = lang
 
     // 保存
     config.save()
@@ -212,7 +214,7 @@ export default function App() {
           >
             <Undo2 size={18} />
           </button>
-          
+
           <button
             title={t('redo')}
             aria-label={t('redo')}
