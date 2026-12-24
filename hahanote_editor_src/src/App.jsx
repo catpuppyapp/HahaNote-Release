@@ -13,6 +13,9 @@ import {
   writeTextFile,
 } from "@tauri-apps/plugin-fs";
 import "./App.css";
+import { useTranslation } from 'react-i18next';
+
+
 
 marked.setOptions({
   breaks: true,
@@ -45,6 +48,14 @@ renderer.code = ({ text, lang }) => {
 marked.use({ renderer });
 
 export default function App() {
+  const { t, i18n } = useTranslation();
+
+  const changeLanguage = (lang) => {
+    i18n.changeLanguage(lang)
+
+    localStorage.setItem('language', lang)
+  };
+
   const editorRef = useRef(null);
   const viewRef = useRef(null);
   const contentRef = useRef("");
@@ -246,9 +257,16 @@ export default function App() {
         </div>
 
         <div className="toolbar-actions">
-          <button onClick={openFile}>
-            打开
+
+          <button onClick={() => changeLanguage('zh-CN')}>
+            {t('langChinese')}
           </button>
+
+          <button onClick={() => changeLanguage('en-US')}>
+            {t('langEnglish')}
+          </button>
+
+          <hr />
 
           <button
             onClick={() =>
@@ -256,7 +274,8 @@ export default function App() {
               undo(viewRef.current)
             }
           >
-            撤销
+            {t('undo')}
+
           </button>
 
           <button
@@ -265,28 +284,22 @@ export default function App() {
               redo(viewRef.current)
             }
           >
-            重做
-          </button>
+            {t('redo')}
 
-          <button onClick={saveAs}>
-            另存为
           </button>
 
           <button
             className="primary"
             onClick={saveFile}
           >
-            保存
+            {t('save')}
+
           </button>
         </div>
       </header>
 
       <main className="workspace">
         <section className="editor-pane">
-          <div className="pane-header">
-            编辑
-          </div>
-
           <div
             className="editor-container"
             ref={editorRef}
@@ -294,10 +307,6 @@ export default function App() {
         </section>
 
         <section className="preview-pane">
-          <div className="pane-header">
-            预览
-          </div>
-
           <article
             className="markdown-body"
             dangerouslySetInnerHTML={{

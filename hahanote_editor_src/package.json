@@ -21,9 +21,11 @@
     "codemirror": "^6.0.2",
     "dompurify": "^3.5.2",
     "highlight.js": "^11.13.0",
+    "i18next": "^27.2.16",
     "marked": "^18.4.4",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "react-i18next": "^18.0.4"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2",
