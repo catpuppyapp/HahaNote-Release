@@ -123,8 +123,8 @@ android {
             // 禁用签名，不然它直接用debug key签我的release apk了
 //            signingConfig = signingConfigs.getByName("debug")
 
-            isMinifyEnabled = false
-            isShrinkResources = false
+            isMinifyEnabled = !project.hasProperty("disableMinify")
+            isShrinkResources = !project.hasProperty("disableShrinkRes")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
