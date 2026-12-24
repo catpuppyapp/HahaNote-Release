@@ -28,7 +28,6 @@ import com.catpuppyapp.puppygit.screen.shared.SharedState
 import com.catpuppyapp.puppygit.settings.AppSettings
 import com.catpuppyapp.puppygit.settings.SettingsUtil
 import com.catpuppyapp.puppygit.ui.theme.Theme
-import com.catpuppyapp.puppygit.utils.app.upgrade.migrator.AppVersionMan
 import com.catpuppyapp.puppygit.utils.cache.Cache
 import com.catpuppyapp.puppygit.utils.fileopenhistory.FileOpenHistoryMan
 import com.catpuppyapp.puppygit.utils.pref.PrefMan
@@ -562,33 +561,6 @@ object AppModel {
 
 
 
-        //根据App版本号执行迁移代码
-        AppVersionMan.init migrate@{ oldVer ->
-            // 如果不是最新版本，说明刚从旧版安装了新版，显示更新日志弹窗，然后继续执行迁移
-            if(oldVer != AppVersionMan.currentVersion) {
-                showChangelogDialog.value = true
-            }
-
-            //如果文件不存在或解析失败，可能是新安装app的用户，直接返回true
-            if(oldVer == AppVersionMan.err_fileNonExists || oldVer == AppVersionMan.err_parseVersionFailed) {
-                return@migrate true
-            }
-
-            //是最新版本，不执行操作
-            if(oldVer == AppVersionMan.currentVersion) {
-                return@migrate true
-            }
-
-            //不是最新版本，执行迁移, if ver==1 do sth, else if ==2, do sth else ... 最好用try...catch包裹，并且将迁移代码设置为幂等的，这样出错可再次重新调用
-
-
-            //这里不应该用else，应该用多个if，而且迁移器应有序执行，越旧版本的越先执行，例如先从47到48，再从48到50，分别执行两个迁移器，若从47升到50，则两个都需要执行
-
-            //如果迁移失败，应在上面的if 里返回 false，但必须确保迁移操作幂等，否则不要轻易返回false
-
-            //迁移成功后返回true
-            return@migrate true
-        }
 
 
         //这里放只要app Activity创建就需要执行的代码
