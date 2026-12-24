@@ -18,7 +18,8 @@ import { Undo2, Redo2, Save } from 'lucide-react'
 import { invoke } from '@tauri-apps/api/core'
 
 const args = await invoke('get_launch_args')
-
+console.log(args.file)
+console.log(args.config)
 
 marked.setOptions({
   breaks: true,
@@ -128,6 +129,7 @@ export default function App() {
 
   // 保存文件
   async function saveFile() {
+    const filePath = file;
     await writeTextFile(filePath, contentRef.current);
 
     setFilePath(filePath);
@@ -148,7 +150,7 @@ export default function App() {
       }
 
 
-      if (key === "z") {
+      if (key === "z" && !e.shiftKey) {
         e.preventDefault();
 
         if (viewRef.current) {
@@ -156,7 +158,7 @@ export default function App() {
         }
       }
 
-      if (key === "y") {
+      if (key === "y" || (e.shiftKey && key === "z")) {
         e.preventDefault();
 
         if (viewRef.current) {
