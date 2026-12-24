@@ -8,7 +8,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.ui.platform.compositionContext
 import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.core.view.WindowCompat
-import com.catpuppyapp.puppygit.activity.CrashActivity
 import com.catpuppyapp.hahanote.R
 import com.catpuppyapp.puppygit.utils.AppModel
 import com.catpuppyapp.puppygit.utils.ContextUtil
@@ -89,7 +88,7 @@ open class BaseComposeActivity : ComponentActivity() {
                     //                    ActivityUtil.restartActivityByIntent(this)
 
                     //启动crash activity显示错误信息
-                    CrashActivity.start(this, errMsg)
+//                    CrashActivity.start(this, errMsg)
 
                     // 不重建当前Activity，直接退出
                     finish()

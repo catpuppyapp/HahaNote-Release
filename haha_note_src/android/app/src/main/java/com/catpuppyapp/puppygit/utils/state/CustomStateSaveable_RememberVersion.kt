@@ -24,7 +24,7 @@ package com.catpuppyapp.puppygit.utils.state
 ////    private val lock = Mutex()
 //
 ////    companion object {
-//////        private val cacheStorage = Cache.ConcurrentMap
+//////        private val cacheStorage = Cache.ConcurrentHashMap
 ////
 ////        private fun genKey(keyPrefix: String, stateValue: String):String {
 ////            return keyPrefix + Cache.keySeparator + stateValue

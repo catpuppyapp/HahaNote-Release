@@ -80,7 +80,6 @@ import com.catpuppyapp.puppygit.fileeditor.ui.composable.FileEditor
 import com.catpuppyapp.hahanote.R
 import com.catpuppyapp.puppygit.screen.content.editor.FileDetailList
 import com.catpuppyapp.puppygit.screen.functions.getEditorStateOnChange
-import com.catpuppyapp.puppygit.screen.functions.goToFileHistory
 import com.catpuppyapp.puppygit.screen.shared.EditorPreviewNavStack
 import com.catpuppyapp.puppygit.screen.shared.FilePath
 import com.catpuppyapp.puppygit.screen.shared.FuckSafFile
@@ -1205,11 +1204,7 @@ fun EditorInnerPage(
         }
     }
 
-    if(requestFromParent.value == PageRequest.requireGoToFileHistory) {
-        PageRequest.clearStateThenDoAct(requestFromParent) {
-            goToFileHistory(editorPageShowingFilePath.value, activityContext)
-        }
-    }
+
 
     if(requestFromParent.value == PageRequest.requireEditPreviewingFile) {
         PageRequest.clearStateThenDoAct(requestFromParent) {

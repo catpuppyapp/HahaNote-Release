@@ -1,6 +1,5 @@
 package com.catpuppyapp.puppygit.constants
 
-import com.github.git24j.core.Oid
 import kotlinx.coroutines.sync.Mutex
 import java.time.format.DateTimeFormatter
 
@@ -64,7 +63,6 @@ object Cons {
     val dateTimeFormatter_yyyyMMddHHmm:DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMddHHmm")
 
     const val git_AllZeroOidStr = "0000000000000000000000000000000000000000"  //40个0
-    val git_AllZeroOid: Oid = Oid.of(git_AllZeroOidStr)  //40个0
 
     // special commit hash, 'LOCAL' and 'INDEX' reserved by PuppyGit , 'HEAD' reserved by Git, don't name your branch/tag to these
     const val ppgitReservedHashPrefix = "PPGIT_RESERVED_HASH:"

@@ -40,10 +40,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import com.catpuppyapp.puppygit.compose.ClearMasterPasswordDialog
 import com.catpuppyapp.puppygit.compose.ClickableText
-import com.catpuppyapp.puppygit.compose.CommitMsgTemplateDialog
-import com.catpuppyapp.puppygit.compose.CommitSigningDialog
 import com.catpuppyapp.puppygit.compose.ConfirmDialog2
 import com.catpuppyapp.puppygit.compose.ConfirmDialog3
 import com.catpuppyapp.puppygit.compose.CopyableDialog
@@ -66,7 +63,6 @@ import com.catpuppyapp.puppygit.constants.StrCons
 import com.catpuppyapp.puppygit.dev.DevFeature
 import com.catpuppyapp.puppygit.dev.DevItem
 import com.catpuppyapp.puppygit.dev.lfsTestPassed
-import com.catpuppyapp.puppygit.jni.LibgitTwo
 import com.catpuppyapp.hahanote.R
 import com.catpuppyapp.puppygit.settings.SettingsCons
 import com.catpuppyapp.puppygit.settings.SettingsUtil
@@ -79,14 +75,12 @@ import com.catpuppyapp.puppygit.utils.EditCache
 import com.catpuppyapp.puppygit.utils.FsUtils
 import com.catpuppyapp.puppygit.utils.HashUtil
 import com.catpuppyapp.puppygit.utils.LanguageUtil
-import com.catpuppyapp.puppygit.utils.Lg2HomeUtils
 import com.catpuppyapp.puppygit.utils.Msg
 import com.catpuppyapp.puppygit.utils.MyLog
 import com.catpuppyapp.puppygit.utils.StrListUtil
 import com.catpuppyapp.puppygit.utils.baseVerticalScrollablePageModifier
 import com.catpuppyapp.puppygit.utils.cache.Cache
 import com.catpuppyapp.puppygit.utils.doJobThenOffLoading
-import com.catpuppyapp.puppygit.utils.encrypt.MasterPassUtil
 import com.catpuppyapp.puppygit.utils.fileopenhistory.FileOpenHistoryMan
 import com.catpuppyapp.puppygit.utils.forEachBetter
 import com.catpuppyapp.puppygit.utils.formatMinutesToUtc
@@ -255,19 +249,9 @@ fun SettingsInnerPage(
 //    val groupContentByLineNum = rememberSaveable { mutableStateOf(settingsState.value.diff.groupDiffContentByLineNum) }
 
     val showCommitMsgTemplateDialog = rememberSaveable { mutableStateOf(false) }
-    if(showCommitMsgTemplateDialog.value) {
-        CommitMsgTemplateDialog(
-            stateKeyTag = stateKeyTag,
-            closeDialog = { showCommitMsgTemplateDialog.value = false }
-        )
-    }
+
 
     val showCommitSigningDialog = rememberSaveable { mutableStateOf(false) }
-    if(showCommitSigningDialog.value) {
-        CommitSigningDialog(
-            closeDialog = { showCommitSigningDialog.value = false }
-        )
-    }
 
     val showCleanDialog = rememberSaveable { mutableStateOf(false) }
     val cleanCacheFolder = rememberSaveable { mutableStateOf(true) }
@@ -289,37 +273,6 @@ fun SettingsInnerPage(
 
 //    val showResetKnownHostsDialog = rememberSaveable { mutableStateOf(false) }
     val showForgetHostKeysDialog = rememberSaveable { mutableStateOf(false) }
-    if(showForgetHostKeysDialog.value) {
-        ConfirmDialog3(
-            requireShowTitleCompose = true,
-            titleCompose = {},
-            requireShowTextCompose = true,
-            textCompose = {
-                ScrollableColumn {
-                    MySelectionContainer {
-                        Text(
-                            text = stringResource(R.string.after_forgetting_the_host_keys_may_ask_confirm_again),
-                            fontSize = MyStyleKt.TextSize.medium
-                        )
-                    }
-                }
-            },
-            okBtnText = stringResource(R.string.forget),
-            okTextColor = MyStyleKt.TextColor.danger(),
-            onCancel = { showForgetHostKeysDialog.value = false }
-        ) {
-            showForgetHostKeysDialog.value = false
-            doJobThenOffLoading {
-                try {
-                    Lg2HomeUtils.resetUserKnownHostFile()
-                    Msg.requireShow(activityContext.getString(R.string.success))
-                }catch (e:Exception) {
-                    Msg.requireShowLongDuration(e.localizedMessage ?:"err")
-                    MyLog.e(TAG, "ForgetHostKeysDialog err: ${e.stackTraceToString()}")
-                }
-            }
-        }
-    }
 
 
     val showImportSslCertsDialog = rememberSaveable { mutableStateOf(false) }
@@ -585,148 +538,7 @@ fun SettingsInnerPage(
     val masterPassStatus = rememberSaveable { mutableStateOf(if(masterPassEnabled.value) activityContext.getString(R.string.enabled) else activityContext.getString(R.string.disabled)) }
 
     val showSetMasterPasswordDialog = rememberSaveable { mutableStateOf(false) }
-    if (showSetMasterPasswordDialog.value)  {
-        // 这个废弃了，无论用户是否在启动时手动验证过主密码，在这再请求输入旧密码都是合理的
-//        val requireOldPass = AppModel.requireMasterPassword()
-
-        //最初，主密码每次启动都得输入，所以能打开app就代表主密码已验证，
-        // 所以这里可能无需旧密码就能设置新密码，但后来，
-        // 为了方便，改成了记住主密码经过编码后的值并和保存的hash验证，
-        // 所以启动不再请求主密码，这意味着打开app不再代表手动输入过主密码，
-        // 所以，修改主密码时若存在旧密码则应强制验证旧密码，
-        // 代码实现上就把以前的逻辑 “若存在并已缓存旧密码就不需要用户再输入” 反转下，变成 “若存在主密码，则强制用户重新输入” 就行，
-        // 或者“如果启用了主密码则必须输入旧密码”，也行。
-        val requireOldPass = masterPassEnabled.value  //若设置了主密码，则需要验证旧密码才能设新的
-
-        ConfirmDialog2(
-            title = stringResource(R.string.set_master_password),
-            requireShowTextCompose = true,
-            textCompose = {
-                ScrollableColumn {
-                    // require old master password if exist
-                    if(requireOldPass) {
-                        PasswordTextFiled(oldMasterPassword, oldMasterPasswordVisible, stringResource(R.string.old_password), errMsg = oldMasterPasswordErrMsg)
-                    }
-
-                    // new password
-                    PasswordTextFiled(newMasterPassword, newMasterPasswordVisible, stringResource(R.string.new_password), errMsg = newMasterPasswordErrMsg)
-
-                    MySelectionContainer {
-                        Column {
-                            DefaultPaddingText(stringResource(R.string.leave_new_password_empty_if_dont_want_to_use_master_password), color = MyStyleKt.TextColor.getHighlighting())
-
-                            if(newMasterPassword.value.isNotEmpty()) {
-                                Spacer(Modifier.height(10.dp))
-                                DefaultPaddingText(stringResource(R.string.please_make_sure_you_can_remember_your_master_password), color = MyStyleKt.TextColor.danger())
-                            }
-                        }
-                    }
-                }
-            },
-            okBtnText = stringResource(R.string.save),
-            onCancel = {showSetMasterPasswordDialog.value = false}
-        ) {
-            doJobThenOffLoading job@{
-                try {
-                    val oldPass  = if(requireOldPass) {  //使用用户输入的主密码验证
-                        if(oldMasterPassword.value.isEmpty()){
-                            oldMasterPasswordErrMsg.value = activityContext.getString(R.string.require_old_password)
-                            return@job
-                        }
-
-                        if(HashUtil.verify(oldMasterPassword.value, settingsState.value.masterPasswordHash).not()) {
-                            oldMasterPasswordErrMsg.value = activityContext.getString(R.string.wrong_password)
-                            return@job
-                        }
-
-                        oldMasterPassword.value
-                    }else {  //使用缓存的用户主密码验证（最初为首次启动时由用户手动输入，后来改成解码保存在本地的用户主密码而不再需要手动输入）
-                        AppModel.masterPassword.value
-                    }
-
-                    //验证旧密码成功就可关闭弹窗了
-                    showSetMasterPasswordDialog.value = false
-
-                    val updatingStr = activityContext.getString(R.string.updating)
-                    Msg.requireShow(updatingStr)
-
-                    //新密码可以为空，不验证，若空等于清除凭据
-                    val newPass = newMasterPassword.value
-                    //密码一样，啥也不用干
-                    if(newPass == oldPass) {
-                        Msg.requireShow(activityContext.getString(R.string.old_and_new_passwords_are_the_same))
-                        return@job
-                    }
-
-                    //检查密码是否能编码存储解码还原
-                    if(!MasterPassUtil.goodToSave(newPass)) {
-                        Msg.requireShow(activityContext.getString(R.string.encode_new_password_failed_plz_try_another_one))
-                        return@job
-                    }
-
-                    //设置页相关条目显示“更新中...”
-                    masterPassStatus.value = updatingStr
-
-
-                    //对已有密码执行解密加密
-                    val credentialDb = AppModel.dbContainer.credentialRepository
-                    val failedList = credentialDb.updateMasterPassword(oldPass, newPass)
-
-                    //解密加密结束，最起码没抛异常，再保存
-                    val newSettings = MasterPassUtil.save(AppModel.realAppContext, newPass)
-
-
-                    if(failedList.isEmpty()) { //全部解密然后加密成功
-                        Msg.requireShow(activityContext.getString(R.string.success))
-                    }else {  //有解密失败的
-                        val suffix = ", "
-                        val sb = StringBuilder()
-                        for (i in failedList) {
-                            sb.append(i).append(suffix)
-                        }
-
-                        //显示弹窗，让用户知道哪些解密失败
-                        updateMasterPassFailedListStr.value = sb.removeSuffix(suffix).toString()
-                        showFailedUpdateMasterPasswordsCredentialList.value = true
-                    }
-
-                    //只要执行到这，不管是否有解密失败的凭据，主密码都已经更新了
-
-                    //更新下主密码状态，让用户知道更新成功了
-                    masterPassEnabled.value = AppModel.masterPasswordEnabled()
-                    //若最新状态为启用，则检查是否请求旧密码，若请求，则是更新了密码，否则是创建了新密码；若状态为禁用，则代表已禁用主密码
-                    masterPassStatus.value = activityContext.getString(if(masterPassEnabled.value) { if(requireOldPass) R.string.updated else R.string.enabled } else R.string.disabled)
-
-                    //更新当前页面的settings state，不然不切换页面或退出app会无法验证旧密码
-                    settingsState.value = newSettings
-
-                }catch (e:Exception) {
-                    Msg.requireShowLongDuration("err: "+e.localizedMessage)
-                    MyLog.e(TAG, "SetMasterPasswordDialog err: ${e.stackTraceToString()}")
-                }
-            }
-        }
-    }
-
-
     val showClearMasterPasswordDialog = rememberSaveable { mutableStateOf(false) }
-    if(showClearMasterPasswordDialog.value) {
-        ClearMasterPasswordDialog(
-            onCancel = {showClearMasterPasswordDialog.value = false},
-            onOk = {
-                showClearMasterPasswordDialog.value = false
-
-                //把master pass状态设为禁用
-                masterPassEnabled.value = false
-                masterPassStatus.value = activityContext.getString(R.string.disabled)
-
-                //提示成功
-                Msg.requireShow(activityContext.getString(R.string.success))
-            }
-        )
-    }
-
-//    val showForgetMasterPasswordDialog = rememberSaveable { mutableStateOf(false) }
 
 
 
@@ -1385,9 +1197,7 @@ fun SettingsInnerPage(
 
                     try {
                         if(newValue) {
-                            LibgitTwo.registerLfsFilter(FsUtils.getLfsBinPath())
                         }else {
-                            LibgitTwo.unregisterLfsFilter()
                         }
                     }catch (e: Exception) {
                         Msg.requireShowLongDuration("err: ${e.localizedMessage}")

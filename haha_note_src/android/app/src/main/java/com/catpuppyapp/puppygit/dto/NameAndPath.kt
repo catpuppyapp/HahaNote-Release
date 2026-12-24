@@ -91,17 +91,6 @@ data class NameAndPath(
                     )
                 })
 
-
-                // repo path
-                val repoDb = AppModel.dbContainer.repoRepository
-                newList.addAll(repoDb.getAll(updateRepoInfo = false).mapIndexed { idx, it ->
-                    NameAndPath(
-                        it.repoName,
-                        it.fullSavePath,
-                        if(idx == 0) NameAndPathType.FIRST_REPO_WORKDIR_PATH else NameAndPathType.REPO_WORKDIR_PATH
-                    )
-                })
-
                 list.apply {
                     clear()
                     addAll(newList)

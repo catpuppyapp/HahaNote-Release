@@ -30,12 +30,8 @@ import androidx.compose.ui.unit.sp
 import com.catpuppyapp.puppygit.base.BaseComposeActivity
 import com.catpuppyapp.puppygit.compose.CopyableDialog2
 import com.catpuppyapp.puppygit.compose.LoadingText
-import com.catpuppyapp.puppygit.compose.SshUnknownHostDialog
-import com.catpuppyapp.puppygit.jni.SshAskUserUnknownHostRequest
 import com.catpuppyapp.hahanote.R
 import com.catpuppyapp.puppygit.screen.AppScreenNavigator
-import com.catpuppyapp.puppygit.screen.RequireMasterPasswordScreen
-import com.catpuppyapp.puppygit.screen.functions.KnownHostRequestStateMan
 import com.catpuppyapp.puppygit.screen.shared.IntentHandler
 import com.catpuppyapp.puppygit.screen.shared.MainActivityLifeCycle
 import com.catpuppyapp.puppygit.screen.shared.setByPredicate
@@ -43,7 +39,6 @@ import com.catpuppyapp.puppygit.screen.shared.setMainActivityLifeCycle
 import com.catpuppyapp.puppygit.ui.theme.InitContent
 import com.catpuppyapp.puppygit.user.UserUtil
 import com.catpuppyapp.puppygit.utils.AppModel
-import com.catpuppyapp.puppygit.utils.Lg2HomeUtils
 import com.catpuppyapp.puppygit.utils.Msg
 import com.catpuppyapp.puppygit.utils.MyLog
 import com.catpuppyapp.puppygit.utils.doJobThenOffLoading
@@ -158,7 +153,6 @@ private fun MainCompose() {
     val activityContext = LocalContext.current
     val loadingText = rememberSaveable { mutableStateOf(activityContext.getString(R.string.launching))}
 
-    val sshCertRequestListenerChannel = remember { Channel<Int>() }
     val isInitDone = rememberSaveable { mutableStateOf(false) };
     val requireMasterPassword = rememberSaveable { mutableStateOf(false) };
 
@@ -169,29 +163,6 @@ private fun MainCompose() {
 
     //end: init user and billing state
 
-    val sshAskUserUnknownHostRequestList = mutableCustomStateListOf(stateKeyTag, "sshAskUserUnknownHostRequestList", listOf<SshAskUserUnknownHostRequest>())
-    val currentSshAskUserUnknownHostRequest = mutableCustomStateOf<SshAskUserUnknownHostRequest?>(stateKeyTag, "currentSshAskUserUnknownHostRequest", null)
-
-    val iTrustTheHost = rememberSaveable { mutableStateOf(false) }
-    val showSshDialog = rememberSaveable { mutableStateOf(false) }
-    val closeSshDialog ={
-        showSshDialog.value=false
-    }
-    val allowOrRejectSshDialogCallback={
-        //设置当前条目为null以接受新条目
-        currentSshAskUserUnknownHostRequest.value = null
-        // 设置“我信任此主机”勾选框为未勾选
-        iTrustTheHost.value = false
-    }
-    if(showSshDialog.value) {
-        SshUnknownHostDialog(
-            currentSshAskUserUnknownHostRequest = currentSshAskUserUnknownHostRequest,
-            iTrustTheHost = iTrustTheHost,
-            closeSshDialog = closeSshDialog,
-            allowOrRejectSshDialogCallback = allowOrRejectSshDialogCallback,
-            appContext = activityContext
-        )
-    }
 
 
     val showRandomLoadingTextDialog = rememberSaveable { mutableStateOf(false) }
@@ -219,11 +190,8 @@ private fun MainCompose() {
 
     //初始化完成显示app界面，否则显示loading界面
     if(isInitDone.value) {
-        if(requireMasterPassword.value) {
-            RequireMasterPasswordScreen(requireMasterPassword)
-        }else {
-            AppScreenNavigator()
-        }
+        AppScreenNavigator()
+
     }else {
         //这个东西太阴间了，除非是真的需要确保阻止用户操作，例如保存文件，否则尽量别用这个
 //        LoadingDialog(loadingText.value)
@@ -267,16 +235,7 @@ private fun MainCompose() {
                 //初始化AppSettings、MyLog等
                 AppModel.init_2()
 
-                //因为主密码需要用到AppSettings设置项，所以需要在init_2之后再调用才准
-                requireMasterPassword.value = AppModel.requireMasterPassword()
 
-                //如果无需主密码，直接在这检查是否需要迁移密码，一般迁移密码发生在加密解密器升级之后，可能换了实现，之类的
-                if(requireMasterPassword.value.not()) {
-                    //更新下loading文案
-//                    loadingText.value = activityContext.getString(R.string.checking_creds_migration)
-
-                    AppModel.dbContainer.credentialRepository.migrateEncryptVerIfNeed(AppModel.masterPassword.value)
-                }
 
                 //test passed
 //                assert(MyLog.isInited)
@@ -286,28 +245,6 @@ private fun MainCompose() {
 
             }
 
-            KnownHostRequestStateMan.init(sshAskUserUnknownHostRequestList.value)
-
-            doJobThenOffLoading {
-                while (true) {
-                    if(sshCertRequestListenerChannel.tryReceive().isClosed) {
-                        break
-                    }
-
-                    if(showSshDialog.value.not() && currentSshAskUserUnknownHostRequest.value==null) {
-                        val item = KnownHostRequestStateMan.getFirstThenRemove()
-                        if(item != null) {
-                            if(Lg2HomeUtils.itemInUserKnownHostsFile(item.sshCert).not()) {
-                                currentSshAskUserUnknownHostRequest.value = item
-                                iTrustTheHost.value = false
-                                showSshDialog.value = true
-                            }
-                        }
-                    }
-
-                    delay(1000)
-                }
-            }
 
         } catch (e: Exception) {
             MyLog.e(TAG, "#$funName err: "+e.stackTraceToString())
@@ -321,14 +258,6 @@ private fun MainCompose() {
         //test
     }
 
-    //compose被销毁时执行的副作用
-    DisposableEffect(Unit) {
-//        ("DisposableEffect: entered main")
-        onDispose {
-//            ("DisposableEffect: exited main")
-            sshCertRequestListenerChannel.close()
-        }
-    }
 
 }
 

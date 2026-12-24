@@ -18,28 +18,18 @@ import androidx.navigation.compose.rememberNavController
 import com.catpuppyapp.puppygit.syntaxhighlight.base.TextMateUtil
 import com.catpuppyapp.puppygit.constants.Cons
 import com.catpuppyapp.puppygit.constants.StorageDirCons
-import com.catpuppyapp.puppygit.data.AppContainer
-import com.catpuppyapp.puppygit.data.AppDataContainer
 import com.catpuppyapp.puppygit.dev.DevFeature
 import com.catpuppyapp.puppygit.dev.FlagFileName
 import com.catpuppyapp.puppygit.dev.dev_EnableUnTestedFeature
 import com.catpuppyapp.puppygit.dev.lfsTestPassed
-import com.catpuppyapp.puppygit.jni.LibLoader
-import com.catpuppyapp.puppygit.jni.LibgitTwo
-import com.catpuppyapp.puppygit.notification.util.NotifyUtil
 import com.catpuppyapp.hahanote.BuildConfig
 import com.catpuppyapp.hahanote.R
 import com.catpuppyapp.puppygit.screen.shared.SharedState
-import com.catpuppyapp.puppygit.service.HttpService
 import com.catpuppyapp.puppygit.settings.AppSettings
 import com.catpuppyapp.puppygit.settings.SettingsUtil
 import com.catpuppyapp.puppygit.ui.theme.Theme
-import com.catpuppyapp.puppygit.utils.app.upgrade.migrator.AppMigrator
 import com.catpuppyapp.puppygit.utils.app.upgrade.migrator.AppVersionMan
 import com.catpuppyapp.puppygit.utils.cache.Cache
-import com.catpuppyapp.puppygit.utils.cache.CommitCache
-import com.catpuppyapp.puppygit.utils.cert.CertMan
-import com.catpuppyapp.puppygit.utils.encrypt.MasterPassUtil
 import com.catpuppyapp.puppygit.utils.fileopenhistory.FileOpenHistoryMan
 import com.catpuppyapp.puppygit.utils.pref.PrefMan
 import com.catpuppyapp.puppygit.utils.pref.PrefUtil
@@ -48,8 +38,7 @@ import com.catpuppyapp.puppygit.utils.snapshot.SnapshotUtil
 import com.catpuppyapp.puppygit.utils.storagepaths.StoragePathsMan
 import com.catpuppyapp.puppygit.utils.time.TimeZoneMode
 import com.catpuppyapp.puppygit.utils.time.TimeZoneUtil
-import com.github.git24j.core.Libgit2
-import io.ktor.util.collections.ConcurrentMap
+import java.util.concurrent.*
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.time.ZoneOffset
@@ -103,7 +92,6 @@ object AppModel {
     //mainActivity
 //    lateinit var mainActivity:Activity
 
-    lateinit var dbContainer: AppContainer
 
 //    @Deprecated("用 `LocalHapticFeedback.current` 替代")
 //    lateinit var haptic:HapticFeedback
@@ -134,7 +122,7 @@ object AppModel {
      * key 分钟数
      * value UTC时区例如：UTC+8 UTC-7:30 UTC+0
      */
-    val timezoneCacheMap:MutableMap<Int, String> = ConcurrentMap()
+    val timezoneCacheMap:MutableMap<Int, String> = ConcurrentHashMap()
 
 
     @OptIn(ExperimentalMaterial3Api::class)
@@ -274,20 +262,11 @@ object AppModel {
     fun init_1(realAppContext:Context, exitApp:()->Unit, initActivity:Boolean) {
 //        val funName = "init_1"
 
-        // run once in app process life time start （这些执行一次也行，多次也行，执行多次吧，不然如果开了辅助服务，就算从最近appp列表划掉app也不会杀进程，会导致某些状态不会更新）
-        //加载libgit2等库
-        // LibLoader.load()
 
-        //必须先初始化libgit2，不然会报segment错误
-        // Libgit2.init();
 
-        //            LibgitTwo.jniTestAccessExternalStorage()
 
-        //disable dirs owner validation for libgit2, make it support access external storage path like /sdcard or /storage/emulated/storage
-        // Libgit2.optsGitOptSetOwnerValidation(false)
 
         //set dbHolder ，如果以后使用依赖注入框架，这个需要修改
-        AppModel.dbContainer = AppDataContainer(realAppContext)
         // run once in app process life time end
 
 
@@ -307,8 +286,6 @@ object AppModel {
         AppModel.realAppContext = realAppContext
 
 
-        //获取主密码 (若与AppSettings里记的hash不匹配，启动时会弹窗请求用户输入）
-        AppModel.masterPassword.value = MasterPassUtil.get(realAppContext)
 
 
         // init Activity only variable
@@ -372,8 +349,6 @@ object AppModel {
 
 
         //存放app内置证书的路径
-        AppModel.certBundleDir = createDirIfNonexists(AppModel.appDataUnderAllReposDir, CertMan.defaultCertBundleDirName)
-        AppModel.certUserDir = createDirIfNonexists(AppModel.appDataUnderAllReposDir, CertMan.defaultCertUserDirName)
 
 
         AppModel.fileSnapshotDir = createDirIfNonexists(AppModel.appDataUnderAllReposDir, Cons.defaultFileSnapshotDirName)
@@ -392,8 +367,6 @@ object AppModel {
         SafUtil.init(AppModel.appDataUnderAllReposDir)
 
 
-        //注册通知渠道
-        NotifyUtil.initAllNotify(realAppContext)
 
 
         //设置文件快照目录
@@ -418,15 +391,7 @@ object AppModel {
             false
         }
 
-        // init lfs
-        if(lfsTestPassed && PrefUtil.getGlobalGitConfigLfsEnabled(realAppContext)) {
-            try {
-                LibgitTwo.registerLfsFilter(FsUtils.getLfsBinPath())
-            }catch (e: Exception) {
-                Msg.requireShowLongDuration("register lfs filter failed: ${e.localizedMessage}")
-                MyLog.e(TAG, "register lfs filter failed: ${e.stackTraceToString()}")
-            }
-        }
+
     }
 
     fun updateExitApp(
@@ -494,13 +459,6 @@ object AppModel {
 
         reloadTimeZone(settings)
 
-        //加载证书 for TLS (https
-        CertMan.init(applicationContext, AppModel.certBundleDir, AppModel.certUserDir)  //加载app 内嵌证书捆绑包(app cert bundle)
-        //加载系统证书，不然jni里c直接访问网络，openssl不知道证书在哪，导致访问https时报ssl verify错误
-        //            CertMan.loadSysCerts()  //加载系统证书(改用app内嵌证书了，这个默认不用了，会导致启动很慢
-
-        // now this only for init "know_hosts" for ssh
-        // Lg2HomeUtils.init(AppModel.appDataUnderAllReposDir, applicationContext)
 
 
 
@@ -513,20 +471,6 @@ object AppModel {
         //结束：初始化开发者功能设置项
 
 
-
-        //实际上，在20241205之后发布的版本都不会再执行此函数了，改成用主密码了，以后默认密码就写死了，不会再改，版本号也不会再变，自然也不再需要迁移
-        //执行会suspend的初始化操作
-        //检查是否需要迁移密码
-        // 20241206: 添加主密码后，废弃了，只有最初公开发布的前3个版本可能会用到这段代码，没必要留着了，那几个版本估计都没人用，就算有人用，让他们升级新版就完了
-//                try {
-//                    AppModel.dbContainer.passEncryptRepository.migrateIfNeed(AppModel.dbContainer.credentialRepository)
-//                }catch (e:Exception) {
-//                    MyLog.e(TAG, "#$funName migrate password err: "+e.stackTraceToString())
-//                    MyLog.w(TAG, "#$funName migrate password err, user's password may will be invalid :(")
-//                }
-
-
-        //           // val settingsSaveDir = AppModel.getOrCreateSettingsDir()
 
 
 
@@ -637,19 +581,6 @@ object AppModel {
 
             //不是最新版本，执行迁移, if ver==1 do sth, else if ==2, do sth else ... 最好用try...catch包裹，并且将迁移代码设置为幂等的，这样出错可再次重新调用
 
-            if(oldVer < 48 && AppVersionMan.currentVersion >= 48) {
-                val success = AppMigrator.sinceVer48()
-                if(!success) {
-                    return@migrate false
-                }
-            }
-
-            if(oldVer < 122 && AppVersionMan.currentVersion >= 122) {
-                val success = AppMigrator.sinceVer122()
-                if(!success) {
-                    return@migrate false
-                }
-            }
 
             //这里不应该用else，应该用多个if，而且迁移器应有序执行，越旧版本的越先执行，例如先从47到48，再从48到50，分别执行两个迁移器，若从47升到50，则两个都需要执行
 
@@ -662,9 +593,6 @@ object AppModel {
 
         //这里放只要app Activity创建就需要执行的代码
 
-        if(settings.httpService.launchOnAppStartup) {
-            HttpService.start(applicationContext)
-        }
 
 
         // init text mate theme and grammers
@@ -754,10 +682,6 @@ object AppModel {
             Cache.clearFilesListStates()
         }
 
-        runCatching {
-            //退出app清提交缓存
-            runBlocking { CommitCache.clear() }
-        }
 
         SharedState.homeCodeEditor?.releaseAndClearUndoStack()
 
@@ -932,7 +856,6 @@ object AppModel {
         val realAppContext = LocalContext.current
 
         //set dbHolder ，如果以后使用依赖注入框架，这个需要修改
-        AppModel.dbContainer = AppDataContainer(realAppContext)
         // run once in app process life time end
 
         // every time run after Activity/Service destory and re create
@@ -946,7 +869,6 @@ object AppModel {
 
 
         //获取主密码 (若与AppSetings里记的hash不匹配，启动时会弹窗请求用户输入）
-        AppModel.masterPassword.value = MasterPassUtil.get(realAppContext)
 
 
         // init Activity only variable

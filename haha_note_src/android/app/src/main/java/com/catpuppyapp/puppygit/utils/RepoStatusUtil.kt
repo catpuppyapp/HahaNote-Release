@@ -24,7 +24,7 @@ object RepoStatusUtil {
         //执行操作后清除临时状态。（这里不用刷新页面，finally代码里会刷新）
 
         //用删除实现其实不太好，省内存，但效率低。不如设成空字符串，因为本来就不占多少内存，当不在乎内存的时候，就应该保证效率，所以不如用set值为空字符串代替删除
-//        Cache.ConcurrentMap.del(Cache.ConcurrentMap.Key.repoTmpStatusPrefix+repoId)
+//        Cache.ConcurrentHashMap.del(Cache.ConcurrentHashMap.Key.repoTmpStatusPrefix+repoId)
 
         setRepoStatus(repoId, "")
     }

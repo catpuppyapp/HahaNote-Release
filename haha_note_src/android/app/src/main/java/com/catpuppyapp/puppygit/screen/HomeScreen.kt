@@ -50,7 +50,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import com.catpuppyapp.puppygit.compose.ChangelogDialog
 import com.catpuppyapp.puppygit.compose.ConfirmDialog3
 import com.catpuppyapp.puppygit.compose.FilterTextField
 import com.catpuppyapp.puppygit.compose.GoToTopAndGoToBottomFab
@@ -61,38 +60,24 @@ import com.catpuppyapp.puppygit.constants.Cons
 import com.catpuppyapp.puppygit.constants.IntentCons
 import com.catpuppyapp.puppygit.constants.PageRequest
 import com.catpuppyapp.puppygit.constants.SingleSendHandleMethod
-import com.catpuppyapp.puppygit.data.entity.RepoEntity
 import com.catpuppyapp.puppygit.dto.FileDetail
 import com.catpuppyapp.puppygit.dto.FileItemDto
 import com.catpuppyapp.puppygit.dto.FileSimpleDto
 import com.catpuppyapp.puppygit.dto.UndoStack
 import com.catpuppyapp.puppygit.fileeditor.texteditor.view.ScrollEvent
-import com.catpuppyapp.puppygit.git.StatusTypeEntrySaver
 import com.catpuppyapp.hahanote.R
 import com.catpuppyapp.puppygit.screen.content.editor.FileDetailListActions
-import com.catpuppyapp.puppygit.screen.content.homescreen.innerpage.AboutInnerPage
-import com.catpuppyapp.puppygit.screen.content.homescreen.innerpage.AutomationInnerPage
-import com.catpuppyapp.puppygit.screen.content.homescreen.innerpage.ChangeListInnerPage
 import com.catpuppyapp.puppygit.screen.content.homescreen.innerpage.EditorInnerPage
 import com.catpuppyapp.puppygit.screen.content.homescreen.innerpage.FilesInnerPage
-import com.catpuppyapp.puppygit.screen.content.homescreen.innerpage.RepoInnerPage
-import com.catpuppyapp.puppygit.screen.content.homescreen.innerpage.ServiceInnerPage
 import com.catpuppyapp.puppygit.screen.content.homescreen.innerpage.SettingsInnerPage
-import com.catpuppyapp.puppygit.screen.content.homescreen.innerpage.SubscriptionPage
-import com.catpuppyapp.puppygit.screen.content.homescreen.scaffold.actions.ChangeListPageActions
 import com.catpuppyapp.puppygit.screen.content.homescreen.scaffold.actions.EditorPageActions
 import com.catpuppyapp.puppygit.screen.content.homescreen.scaffold.actions.FilesPageActions
 import com.catpuppyapp.puppygit.screen.content.homescreen.scaffold.actions.RefreshActions
-import com.catpuppyapp.puppygit.screen.content.homescreen.scaffold.actions.RepoPageActions
-import com.catpuppyapp.puppygit.screen.content.homescreen.scaffold.actions.SubscriptionActions
 import com.catpuppyapp.puppygit.screen.content.homescreen.scaffold.drawer.drawerContent
-import com.catpuppyapp.puppygit.screen.content.homescreen.scaffold.title.ChangeListTitle
 import com.catpuppyapp.puppygit.screen.content.homescreen.scaffold.title.EditorTitle
 import com.catpuppyapp.puppygit.screen.content.homescreen.scaffold.title.FilesTitle
-import com.catpuppyapp.puppygit.screen.content.homescreen.scaffold.title.ReposTitle
 import com.catpuppyapp.puppygit.screen.content.homescreen.scaffold.title.ScrollableTitle
 import com.catpuppyapp.puppygit.screen.content.homescreen.scaffold.title.SimpleTitle
-import com.catpuppyapp.puppygit.screen.functions.ChangeListFunctions
 import com.catpuppyapp.puppygit.screen.functions.getFilesGoToPath
 import com.catpuppyapp.puppygit.screen.functions.getInitTextEditorState
 import com.catpuppyapp.puppygit.screen.shared.EditorPreviewNavStack
@@ -108,7 +93,6 @@ import com.catpuppyapp.puppygit.syntaxhighlight.codeeditor.MyCodeEditor
 import com.catpuppyapp.puppygit.ui.theme.Theme
 import com.catpuppyapp.puppygit.utils.AppModel
 import com.catpuppyapp.puppygit.utils.FsUtils
-import com.catpuppyapp.puppygit.utils.Libgit2Helper
 import com.catpuppyapp.puppygit.utils.Msg
 import com.catpuppyapp.puppygit.utils.MyLog
 import com.catpuppyapp.puppygit.utils.UIHelper
@@ -121,7 +105,6 @@ import com.catpuppyapp.puppygit.utils.saf.SafUtil
 import com.catpuppyapp.puppygit.utils.state.mutableCustomBoxOf
 import com.catpuppyapp.puppygit.utils.state.mutableCustomStateListOf
 import com.catpuppyapp.puppygit.utils.state.mutableCustomStateOf
-import com.github.git24j.core.Repository.StateT
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
@@ -166,30 +149,15 @@ fun HomeScreen(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = MyStyleKt.BottomSheet.skipPartiallyExpanded)
     val showBottomSheet = rememberSaveable { mutableStateOf(false)}
 
-    //替换成我的cusntomstateSaver，然后把所有实现parcellzier的类都取消实现parcellzier，改成用我的saver
-//    val curRepo = rememberSaveable{ mutableStateOf(RepoEntity()) }
-    val repoPageCurRepo = mutableCustomStateOf(keyTag = stateKeyTag, keyName = "repoPageCurRepo", initValue = RepoEntity(id=""))  //id=空，表示无效仓库
     //使用前检查，大于等于0才是有效索引
     val repoPageCurRepoIndex = rememberSaveable { mutableIntStateOf(-1)}
 
-//    val repoPageRepoList = StateUtil.getCustomSaveableState(
-//        keyTag = stateKeyTag,
-//        keyDesc = "repoPageRepoList",
-//        initValue =mutableListOf<RepoEntity>()
-//    )
 
-    val repoPageRepoList = mutableCustomStateListOf(stateKeyTag, "repoPageRepoList", listOf<RepoEntity>())
+
 
     val changeListRefreshRequiredByParentPage = rememberSaveable { SharedState.homeChangeList_Refresh }
 
-    //参数repoId用来实现如果在仓库a执行操作，然后切换了仓库，则仓库a的仓库执行完后不会刷新页面
-    val changeListRequireRefreshFromParentPage = { whichRepoRequestRefresh:RepoEntity ->
-        ChangeListFunctions.changeListDoRefresh(changeListRefreshRequiredByParentPage, whichRepoRequestRefresh)
-    }
-//    val changeListCurRepo = rememberSaveable{ mutableStateOf(RepoEntity()) }
-    val changeListCurRepo = mutableCustomStateOf(keyTag = stateKeyTag, keyName = "changeListCurRepo", initValue = RepoEntity(id=""))  //id=空，表示无效仓库
-//    val changeListIsShowRepoList = rememberSaveable { mutableStateOf(false)}
-//    val changeListShowRepoList = { changeListIsShowRepoList.value=true }
+
     // 此变量仅在回调使用，与页面是否重新渲染无关，所以不需要用state
     val changeListCachedEditorPath = mutableCustomBoxOf(stateKeyTag, "changeListCachedEditorPath") { "" }
     val changeListIsFileSelectionMode = rememberSaveable { mutableStateOf(false)}
@@ -270,14 +238,8 @@ fun HomeScreen(
     val filesPageSelectedItems = mutableCustomStateListOf(keyTag = stateKeyTag, keyName = "filesPageSelectedItems", initValue = listOf<FileItemDto>())
 
     val reposPageIsSelectionMode = rememberSaveable { mutableStateOf(false)}
-    val reposPageSelectedItems = mutableCustomStateListOf(keyTag = stateKeyTag, keyName = "reposPageSelectedItems", initValue = listOf<RepoEntity>())
-    val reposPageUnshallowItems = mutableCustomStateListOf(keyTag = stateKeyTag, keyName = "reposPageUnshallowItems", initValue = listOf<RepoEntity>())
-    val reposPageDeleteItems = mutableCustomStateListOf(keyTag = stateKeyTag, keyName = "reposPageDeleteItems", initValue = listOf<RepoEntity>())
-    val reposPageUserInfoRepoList = mutableCustomStateListOf(keyTag = stateKeyTag, keyName = "reposPageUserInfoRepoList", initValue = listOf<RepoEntity>())
     val reposPageUpstreamRemoteOptionsList = mutableCustomStateListOf(keyTag = stateKeyTag, keyName = "reposPageUpstreamRemoteOptionsList", initValue = listOf<String>())
 
-    // 指定一个待刷新的仓库列表，若为空，则刷新全部仓库
-    val reposPageSpecifiedRefreshRepoList = mutableCustomStateListOf(keyTag = stateKeyTag, keyName = "reposPageSpecifiedRefreshRepoList", initValue = listOf<RepoEntity>())
 
 
 
@@ -372,9 +334,7 @@ fun HomeScreen(
     val repoPageEnableFilterState = rememberSaveable { mutableStateOf(false)}
     val filesPageEnableFilterState = rememberSaveable { mutableStateOf(false)}
     val changeListPageEnableFilterState = rememberSaveable { mutableStateOf(false)}
-    val reposPageFilterList = mutableCustomStateListOf(stateKeyTag, "reposPageFilterList", listOf<RepoEntity>() )
     val filesPageFilterList = mutableCustomStateListOf(stateKeyTag, "filesPageFilterList", listOf<FileItemDto>())
-    val changeListFilterList = mutableCustomStateListOf(stateKeyTag,"changeListFilterList", listOf<StatusTypeEntrySaver>())
 
     val changeListLastClickedItemKey = rememberSaveable{ SharedState.homeChangeList_LastClickedItemKey }
 
@@ -468,22 +428,11 @@ fun HomeScreen(
     val changeListRequireDoActFromParent = rememberSaveable { mutableStateOf(false)}
     val changeListRequireDoActFromParentShowTextWhenDoingAct = rememberSaveable { mutableStateOf("")}
     val changeListEnableAction = rememberSaveable { mutableStateOf(true)}
-    val changeListCurRepoState = rememberSaveable{mutableIntStateOf(StateT.NONE.bit)}  //初始状态是NONE，后面会在ChangeListInnerPage检查并更新状态，只要一创建innerpage或刷新（重新执行init），就会更新此状态
     val changeListPageFromTo = Cons.gitDiffFromIndexToWorktree
-    val changeListPageItemList = mutableCustomStateListOf(keyTag = stateKeyTag, keyName = "changeListPageItemList", initValue = listOf<StatusTypeEntrySaver>())
     val changeListPageItemListState = rememberLazyListState()
-    val changeListPageSelectedItemList = mutableCustomStateListOf(keyTag = stateKeyTag, keyName = "changeListPageSelectedItemList", initValue = listOf<StatusTypeEntrySaver>())
     val changelistNewestPageId = rememberSaveable { mutableStateOf("") }
 
-    val changeListPageDropDownMenuItemOnClick={item:RepoEntity->
-        //如果切换仓库，清空选中项列表
-        if(changeListCurRepo.value.id != item.id) {
-            changeListPageSelectedItemList.value.clear()
-//            changeListPageSelectedItemList.requireRefreshView()
-        }
-        changeListCurRepo.value=item
-        changeListRequireRefreshFromParentPage(item)
-    }
+
 
     val editorPageRequestFromParent = rememberSaveable { mutableStateOf("")}
 
@@ -526,7 +475,6 @@ fun HomeScreen(
     val filesPageCurrentPathFileList = mutableCustomStateListOf(keyTag = stateKeyTag, keyName = "filesPageCurrentPathFileList", initValue = listOf<FileItemDto>()) //路径字符串，用路径分隔符分隔后的list
     val filesPageRequestFromParent = rememberSaveable { mutableStateOf("")}
     val filesPageCheckOnly = rememberSaveable { mutableStateOf(false)}
-    val filesPageSelectedRepo = mutableCustomStateOf(keyTag = stateKeyTag, keyName = "filesPageSelectedRepo", RepoEntity(id="") )
 
     val howToDealWithSingleSend = rememberSaveable { mutableStateOf(SingleSendHandleMethod.NEED_ASK.code) }
     val showAskHandleSingleSendMethod = rememberSaveable { mutableStateOf(false)}
@@ -754,18 +702,7 @@ fun HomeScreen(
         changeStateTriggerRefreshPage(needRefreshFilesPage)
     }
 
-    val goToChangeListPage = { repoWillShowInChangeListPage: RepoEntity ->
-        //先关过滤模式
-        changeListPageFilterModeOn.value = false  //过滤输入框是否显示
-        changeListPageEnableFilterState.value = false  //过滤模式是否真的被应用（显示输入框并且有关键字）
 
-        //设置目标仓库
-        changeListCurRepo.value = repoWillShowInChangeListPage
-        //跳转页面
-        currentHomeScreen.intValue = Cons.selectedItem_ChangeList
-
-        changeListRequireRefreshFromParentPage(repoWillShowInChangeListPage)
-    }
 
 
 
@@ -784,7 +721,6 @@ fun HomeScreen(
 
     // two usages: 1. re query repo list when click title;  2. after imported submodules at ChangeList page
     val needReQueryRepoListForChangeListTitle = rememberSaveable { mutableStateOf("")}
-    val changeListRepoList = mutableCustomStateListOf(keyTag = stateKeyTag, keyName = "changeListRepoList", initValue = listOf<RepoEntity>())
 
 
     //用不到这段代码了，当初用这个是因为有些地方不能用Toast，后来发现直接withMainContext就可在任何地方用Toast了
@@ -893,40 +829,9 @@ fun HomeScreen(
 
     // 抽屉条目点击回调
     val drawerItemOnClick = listOf(
-//        clickRepoPage@{ changeStateTriggerRefreshPage(needRefreshRepoPage) },
         clickFilesPage@{ changeStateTriggerRefreshPage(needRefreshFilesPage) },
         clickEditorPage@{ editorPageShowingFileIsReady.value=false; changeStateTriggerRefreshPage(needRefreshEditorPage) },
-//        clickChangeListPage@{
-//            doJobThenOffLoading {
-//                // 取出editor正在编辑的文件路径，如果有关联的仓库，切换到cl页面时会定位到对应仓库
-//                val editorShowingPath = editorPageShowingFilePath.value.ioPath
-//                val editorPageShowingFilePath = Unit  // avoid mistake using
-//                val oldChangeListCachedEditorPath = changeListCachedEditorPath.value
-//                changeListCachedEditorPath.value = editorShowingPath
-//                val changeListCachedEditorPath = Unit
-//
-//
-//                //后面cached路径和当前路径是否相等的判断是为了实现同一路径仅跳转一次的机制，避免跳转了一次，非用户期望，用户手动切换仓库后，再立刻cl页面，返回后再跳转
-//                if(editorShowingPath.isNotBlank() && oldChangeListCachedEditorPath != editorShowingPath) {
-//                    Libgit2Helper.findRepoByPath(editorShowingPath)?.use { repo ->
-//                        val repoPath = Libgit2Helper.getRepoWorkdirNoEndsWithSlash(repo)
-//                        // 仓库不ready不会在cl页面显示，所以设`onlyReturnReadyRepo`为true；在cl页面会重新查询仓库底层信息，所以这里不需要查，所以设`requireSyncRepoInfoWithGit`为false
-//                        val repoFromDb = AppModel.dbContainer.repoRepository.getByFullSavePath(repoPath, onlyReturnReadyRepo = true, requireSyncRepoInfoWithGit = false)
-//                        repoFromDb?.let { changeListCurRepo.value = it }
-//                    }
-//                }
-//
-//                // 刷新ChangeList页面
-//                changeListRequireRefreshFromParentPage(changeListCurRepo.value)
-//            }
-//
-//            Unit
-//        },
-//        clickServicePage@{ refreshServicePage() },
-//        clickAutomationPage@{ refreshAutomationPage() },
         clickSettingsPage@{ refreshSettingsPage() },
-//        clickAboutPage@{}, //About页面静态的，不需要刷新
-//        {},  //Subscription页面
     )
 
     // 由于打开抽屉，退出app，实际上只是销毁Activity，而改成杀进程又容易误操作中止正在执行的操作（比如正在pull，一按返回进程直接被杀了，很无语）
@@ -1027,16 +932,7 @@ fun HomeScreen(
                     title = {
                         //TODO 把app标题放到抽屉里，最好再有个长方形的背景图
                         if(currentHomeScreen.intValue == Cons.selectedItem_Repos){
-                            if(repoPageFilterModeOn.value) {
-                                FilterTextField(filterKeyWord = repoPageFilterKeyWord, loading = reposSearching.value)
-                            }else {
-                                ReposTitle(
-                                    listState = repoPageListState,
-                                    scope = scope,
-                                    allRepoCount = repoPageRepoList.value.size,
-                                    lastPosition = reposLastPosition
-                                )
-                            }
+
                         } else if(currentHomeScreen.intValue == Cons.selectedItem_Files){
                             FilesTitle(
                                 stateKeyTag = stateKeyTag,
@@ -1085,32 +981,11 @@ fun HomeScreen(
                                 editorNeedSave = editorNeedSave,
                             )
                         } else if (currentHomeScreen.intValue == Cons.selectedItem_ChangeList) {
-                            if(changeListPageFilterModeOn.value) {
-                                FilterTextField(filterKeyWord = changeListPageFilterKeyWord, loading = changeListSearching.value)
-                            }else{
-                                ChangeListTitle(
-                                    changeListCurRepo = changeListCurRepo,
-                                    dropDownMenuItemOnClick = changeListPageDropDownMenuItemOnClick,
-                                    repoState = changeListCurRepoState,
-                                    isSelectionMode = changeListIsFileSelectionMode,
-                                    listState = changeListPageItemListState,
-                                    scope = scope,
-                                    enableAction = changeListEnableAction.value,
-                                    repoList = changeListRepoList,
-                                    needReQueryRepoList=needReQueryRepoListForChangeListTitle,
-                                    goToChangeListPage = goToChangeListPage,
-                                )
-                            }
+
                         } else if (currentHomeScreen.intValue == Cons.selectedItem_Settings) {
                             ScrollableTitle(text = stringResource(R.string.settings), listState = settingsListState, lastPosition = settingsLastPosition)
                         } else if (currentHomeScreen.intValue == Cons.selectedItem_About) {
-                            ScrollableTitle(text = stringResource(R.string.about), listState = aboutListState, lastPosition = aboutLastPosition)
-                        } else if(currentHomeScreen.intValue == Cons.selectedItem_Subscription) {
-                            SimpleTitle(text = stringResource(R.string.subscription))
-                        } else if(currentHomeScreen.intValue == Cons.selectedItem_Service){
-                            ScrollableTitle(text = stringResource(R.string.service), listState = serviceListState, lastPosition = serviceLastPosition)
-                        }  else if(currentHomeScreen.intValue == Cons.selectedItem_Automation){
-                            ScrollableTitle(text = stringResource(R.string.automation), listState = automationListState, lastPosition = automationLastPosition)
+                        } else if(currentHomeScreen.intValue == Cons.selectedItem_Automation){
                         } else {
                             SimpleTitle()
                         }
@@ -1180,17 +1055,7 @@ fun HomeScreen(
                     },
                     actions = {
                         if(currentHomeScreen.intValue == Cons.selectedItem_Repos) {
-                            if(!repoPageFilterModeOn.value){
-                                RepoPageActions(
-                                    navController = navController,
-                                    curRepo = repoPageCurRepo,
-                                    showGlobalUsernameAndEmailDialog = showSetGlobalGitUsernameAndEmailDialog,
-                                    needRefreshRepoPage = needRefreshRepoPage,
-                                    repoPageFilterModeOn = repoPageFilterModeOn,
-                                    repoPageFilterKeyWord = repoPageFilterKeyWord,
-                                    showImportRepoDialog = repoPageShowImportRepoDialog
-                                )
-                            }
+
                         }else if(currentHomeScreen.intValue == Cons.selectedItem_Files) {
                             FilesPageActions(
                                 isFileChooser = false,
@@ -1258,35 +1123,11 @@ fun HomeScreen(
                                 )
                             }
                         }else if(currentHomeScreen.intValue == Cons.selectedItem_ChangeList) {
-                            if(!changeListPageFilterModeOn.value){
-                                ChangeListPageActions(
-                                    changeListCurRepo,
-                                    changeListRequireRefreshFromParentPage,
-                                    changeListHasIndexItems,
-    //                                requirePull = changeListRequirePull,
-    //                                requirePush = changeListRequirePush,
-                                    changeListRequireDoActFromParent,
-                                    changeListRequireDoActFromParentShowTextWhenDoingAct,
-                                    changeListEnableAction,
-                                    changeListCurRepoState,
-                                    fromTo = changeListPageFromTo,
-                                    changeListPageItemListState,
-                                    scope,
-                                    changeListPageNoRepo=changeListPageNoRepo,
-                                    hasNoConflictItems = changeListPageHasNoConflictItems.value,
-                                    changeListPageFilterModeOn= changeListPageFilterModeOn,
-                                    changeListPageFilterKeyWord=changeListPageFilterKeyWord,
-                                    rebaseCurOfAll = changeListPageRebaseCurOfAll.value,
-                                    naviTarget = changeListNaviTarget
-                                )
 
-                            }
                         }else if(currentHomeScreen.intValue == Cons.selectedItem_Settings) {
 //                            RefreshActions(refreshPage=refreshSettingsPage)
                         }else if(currentHomeScreen.intValue == Cons.selectedItem_Subscription) {
-                            SubscriptionActions { // refreshPage
-                                changeStateTriggerRefreshPage(subscriptionPageNeedRefresh)
-                            }
+
                         }else if(currentHomeScreen.intValue == Cons.selectedItem_Service) {
                             RefreshActions(refreshServicePage)
                         }else if(currentHomeScreen.intValue == Cons.selectedItem_Automation){
@@ -1384,11 +1225,6 @@ fun HomeScreen(
         ) { contentPadding ->
 
 
-            if(AppModel.showChangelogDialog.value) {
-                ChangelogDialog(
-                    onClose = { AppModel.showChangelogDialog.value = false }
-                )
-            }
 
 
             // was used for saving file, but usually saving file very fast, don't need a loading dialog
@@ -1400,54 +1236,7 @@ fun HomeScreen(
 //            }
 
             if(currentHomeScreen.intValue == Cons.selectedItem_Repos) {
-//                changeStateTriggerRefreshPage(needRefreshRepoPage)
-                RepoInnerPage(
-//                    stateKeyTag = Cache.combineKeys(stateKeyTag, "RepoInnerPage"),
-                    stateKeyTag = stateKeyTag,
-
-                    requireInnerEditorOpenFile = requireInnerEditorOpenFile,
-                    lastSearchKeyword=reposLastSearchKeyword,
-                    searchToken=reposSearchToken,
-                    searching=reposSearching,
-                    resetSearchVars=resetReposSearchVars,
-                    showBottomSheet = showBottomSheet,
-                    sheetState = sheetState,
-                    curRepo = repoPageCurRepo,
-                    curRepoIndex = repoPageCurRepoIndex,
-                    contentPadding = contentPadding,
-                    repoPageListState = repoPageListState,
-                    showSetGlobalGitUsernameAndEmailDialog = showSetGlobalGitUsernameAndEmailDialog,
-                    needRefreshRepoPage = needRefreshRepoPage,
-//                    changeListCurRepo=changeListCurRepo,
-//                    currentHomeScreen=currentHomeScreen,
-//                    changeListNeedRefresh=changeListRefreshRequiredByParentPage,
-                    repoList = repoPageRepoList,
-//                    filesPageCurrentPath=filesPageCurrentPath,
-//                    filesPageNeedRefresh=needRefreshFilesPage,
-                    goToFilesPage = goToFilesPage,
-                    goToChangeListPage = goToChangeListPage,
-                    repoPageScrolled=repoPageScrolled,
-                    repoPageFilterModeOn=repoPageFilterModeOn,
-                    repoPageFilterKeyWord= repoPageFilterKeyWord,
-                    filterListState = repoFilterListState,
-                    openDrawer = openDrawer,
-                    showImportRepoDialog = repoPageShowImportRepoDialog,
-                    goToThisRepoId = repoPageGoToId,
-                    enableFilterState = repoPageEnableFilterState,
-                    filterList = reposPageFilterList,
-                    isSelectionMode = reposPageIsSelectionMode,
-                    selectedItems = reposPageSelectedItems,
-                    unshallowList = reposPageUnshallowItems,
-                    deleteList = reposPageDeleteItems,
-                    userInfoRepoList = reposPageUserInfoRepoList,
-                    upstreamRemoteOptionsList = reposPageUpstreamRemoteOptionsList,
-                    specifiedRefreshRepoList = reposPageSpecifiedRefreshRepoList,
-                    showWelcomeToNewUser = showWelcomeToNewUser,
-                    closeWelcome = closeWelcome,
-                )
-
-            }
-            else if(currentHomeScreen.intValue== Cons.selectedItem_Files) {
+            } else if(currentHomeScreen.intValue== Cons.selectedItem_Files) {
 //                changeStateTriggerRefreshPage(needRefreshFilesPage)
                 FilesInnerPage(
 //                    stateKeyTag = Cache.combineKeys(stateKeyTag, "FilesInnerPage"),
@@ -1494,9 +1283,6 @@ fun HomeScreen(
                     isPasteMode = filesPageIsPasteMode,
                     selectedItems = filesPageSelectedItems,
                     checkOnly = filesPageCheckOnly,
-                    selectedRepo = filesPageSelectedRepo,
-                    goToRepoPage=goToRepoPage,
-                    goToChangeListPage=goToChangeListPage,
                     lastPathByPressBack=filesPageLastPathByPressBack,
                     curPathFileItemDto=filesPageCurPathFileItemDto,
                     currentPathBreadCrumbList=filesPageCurrentPathBreadCrumbList,
@@ -1608,81 +1394,7 @@ fun HomeScreen(
 
             }
             else if(currentHomeScreen.intValue == Cons.selectedItem_ChangeList) {
-//                val commit1OidStr = rememberSaveable { mutableStateOf("") }
-//                val commitParentList = remember { mutableStateListOf<String>() }
-//                changeListRequireRefreshFromParentPage()
 
-                //从抽屉菜单打开的changelist是对比worktree和index的文件，所以from是worktree
-                ChangeListInnerPage(
-//                    stateKeyTag = Cache.combineKeys(stateKeyTag, "ChangeListInnerPage"),
-                    stateKeyTag = stateKeyTag,
-
-                    errScrollState = changeListErrScrollState,
-                    hasError = changeListHasErr,
-
-                    commit1OidStr = Cons.git_IndexCommitHash,
-                    commit2OidStr = Cons.git_LocalWorktreeCommitHash,
-
-                    lastSearchKeyword=changeListLastSearchKeyword,
-                    searchToken=changeListSearchToken,
-                    searching=changeListSearching,
-                    resetSearchVars=resetChangeListSearchVars,
-
-                    contentPadding = contentPadding,
-                    fromTo = changeListPageFromTo,
-                    curRepoFromParentPage = changeListCurRepo,
-                    isFileSelectionMode = changeListIsFileSelectionMode,
-
-                    refreshRequiredByParentPage = changeListRefreshRequiredByParentPage.value,
-                    changeListRequireRefreshFromParentPage = changeListRequireRefreshFromParentPage,
-                    changeListPageHasIndexItem = changeListHasIndexItems,
-//                    requirePullFromParentPage = changeListRequirePull,
-//                    requirePushFromParentPage = changeListRequirePush,
-                    requireDoActFromParent = changeListRequireDoActFromParent,
-                    requireDoActFromParentShowTextWhenDoingAct = changeListRequireDoActFromParentShowTextWhenDoingAct,
-                    enableActionFromParent = changeListEnableAction,
-                    repoState = changeListCurRepoState,
-                    naviUp = {},  //主页来的，不用naviUp只用exitApp，所以这里随便填就行
-                    itemList = changeListPageItemList,
-                    itemListState = changeListPageItemListState,
-                    selectedItemList = changeListPageSelectedItemList,
-//                    commit1OidStr=commit1OidStr,
-//                    commitParentList=commitParentList,
-                    changeListPageNoRepo=changeListPageNoRepo,
-                    hasNoConflictItems = changeListPageHasNoConflictItems,
-                    goToFilesPage = goToFilesPage,
-                    changelistPageScrolled=changelistPageScrolled,
-                    changeListPageFilterModeOn= changeListPageFilterModeOn,
-                    changeListPageFilterKeyWord=changeListPageFilterKeyWord,
-                    filterListState = changelistFilterListState,
-                    swap=swapForChangeListPage.value,
-                    commitForQueryParents = "",
-                    rebaseCurOfAll=changeListPageRebaseCurOfAll,
-                    openDrawer = openDrawer,
-                    goToRepoPage = goToRepoPage,
-                    changeListRepoList= changeListRepoList,
-                    goToChangeListPage=goToChangeListPage,
-                    needReQueryRepoList = needReQueryRepoListForChangeListTitle,
-                    newestPageId = changelistNewestPageId,
-                    naviTarget = changeListNaviTarget,
-                    enableFilterState = changeListPageEnableFilterState,
-                    filterList = changeListFilterList,
-                    lastClickedItemKey = changeListLastClickedItemKey
-                    // index..worktree, need not pass params, because `fromTo` already implicit `indexToWorktree` or `headToIndex`
-//                    commit1OidStr = Cons.gitIndexCommitHash,
-//                    commit2OidStr = Cons.gitLocalWorktreeCommitHash
-//                    refreshRepoPage = { changeStateTriggerRefreshPage(needRefreshRepoPage) }
-                )
-
-                //改用dropdwonmenu了
-//                if(changeListIsShowRepoList.value) {
-//                    RepoListDialog(curSelectedRepo = changeListCurRepo,
-//                        itemOnClick={item:RepoEntity->
-//
-//
-//                        },
-//                        onClose={changeListIsShowRepoList.value=false})
-//                }
             }else if(currentHomeScreen.intValue == Cons.selectedItem_Settings) {
                 SettingsInnerPage(
 //                    stateKeyTag = Cache.combineKeys(stateKeyTag, "SettingsInnerPage"),
@@ -1697,34 +1409,11 @@ fun HomeScreen(
 
                 )
             }else if(currentHomeScreen.intValue == Cons.selectedItem_About) {
-                //About页面是静态的，无需刷新
-                AboutInnerPage(aboutListState, contentPadding, openDrawer = openDrawer)
             }else if(currentHomeScreen.intValue == Cons.selectedItem_Subscription) {
-                SubscriptionPage(contentPadding = contentPadding, needRefresh = subscriptionPageNeedRefresh, openDrawer = openDrawer)
             }else if(currentHomeScreen.intValue == Cons.selectedItem_Service) {
-                ServiceInnerPage(
-//                    stateKeyTag = Cache.combineKeys(stateKeyTag, "ServiceInnerPage"),
-                    stateKeyTag = stateKeyTag,
 
-                    contentPadding = contentPadding,
-                    needRefreshPage = needRefreshServicePage,
-                    openDrawer = openDrawer,
-                    exitApp = exitApp,
-                    listState = serviceListState,
-                )
             }else if(currentHomeScreen.intValue == Cons.selectedItem_Automation) {
-                AutomationInnerPage(
-//                    stateKeyTag = Cache.combineKeys(stateKeyTag, "AutomationInnerPage"),
-                    stateKeyTag = stateKeyTag,
 
-                    contentPadding = contentPadding,
-                    needRefreshPage = needRefreshAutomationPage,
-                    listState = automationListState,
-                    pageScrolled = automationPageScrolled,
-                    refreshPage = refreshAutomationPage,
-                    openDrawer = openDrawer,
-                    exitApp = exitApp,
-                )
             }
         }
     }
@@ -1930,12 +1619,6 @@ fun HomeScreen(
 
                                     if (startPage.isNotBlank()) {
                                         if (startPage == Cons.selectedItem_ChangeList.toString()) {
-                                            var startRepo = changeListCurRepo.value
-                                            if (startRepoId.isNotBlank()) {  //参数中携带的目标仓库id，查一下子，有就有，没就拉倒
-                                                startRepo = AppModel.dbContainer.repoRepository.let { it.getById(startRepoId) ?: it.getByName(startRepoId) ?: startRepo }
-                                            }
-
-                                            goToChangeListPage(startRepo)
                                         }else if(startPage == Cons.selectedItem_Repos.toString()) {
                                             goToRepoPage(startRepoId)
                                         }else if(startPage == Cons.selectedItem_Service.toString()) {

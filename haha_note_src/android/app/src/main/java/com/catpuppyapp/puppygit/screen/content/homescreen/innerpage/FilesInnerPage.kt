@@ -77,7 +77,6 @@ import androidx.compose.ui.unit.dp
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import com.catpuppyapp.puppygit.compose.ApplyPatchDialog
 import com.catpuppyapp.puppygit.compose.BottomBar
 import com.catpuppyapp.puppygit.compose.CardButton
 import com.catpuppyapp.puppygit.compose.ConfirmDialog
@@ -86,7 +85,6 @@ import com.catpuppyapp.puppygit.compose.CopyScrollableColumn
 import com.catpuppyapp.puppygit.compose.CopyableDialog
 import com.catpuppyapp.puppygit.compose.CreateFileOrFolderDialog2
 import com.catpuppyapp.puppygit.compose.DefaultPaddingText
-import com.catpuppyapp.puppygit.compose.GitIgnoreDialog
 import com.catpuppyapp.puppygit.compose.GrantManageStoragePermissionClickableText
 import com.catpuppyapp.puppygit.compose.LoadingTextCancellable
 import com.catpuppyapp.puppygit.compose.MyCheckBox
@@ -101,7 +99,6 @@ import com.catpuppyapp.puppygit.compose.SingleLineCardButton
 import com.catpuppyapp.puppygit.compose.SingleSelection
 import com.catpuppyapp.puppygit.constants.Cons
 import com.catpuppyapp.puppygit.constants.PageRequest
-import com.catpuppyapp.puppygit.data.entity.RepoEntity
 import com.catpuppyapp.puppygit.dev.DevFeature
 import com.catpuppyapp.puppygit.dev.applyPatchTestPassed
 import com.catpuppyapp.puppygit.dev.importReposFromFilesTestPassed
@@ -109,14 +106,11 @@ import com.catpuppyapp.puppygit.dev.initRepoFromFilesPageTestPassed
 import com.catpuppyapp.puppygit.dev.proFeatureEnabled
 import com.catpuppyapp.puppygit.dto.FileItemDto
 import com.catpuppyapp.puppygit.etc.Ret
-import com.catpuppyapp.puppygit.git.IgnoreItem
-import com.catpuppyapp.puppygit.git.ImportRepoResult
 import com.catpuppyapp.hahanote.R
 import com.catpuppyapp.puppygit.screen.content.listitem.FileListItem
 import com.catpuppyapp.puppygit.screen.content.listitem.SelectedFileItemsDialog
 import com.catpuppyapp.puppygit.screen.functions.filterModeActuallyEnabled
 import com.catpuppyapp.puppygit.screen.functions.filterTheList
-import com.catpuppyapp.puppygit.screen.functions.goToFileHistory
 import com.catpuppyapp.puppygit.screen.functions.initSearch
 import com.catpuppyapp.puppygit.screen.functions.triggerReFilter
 import com.catpuppyapp.puppygit.screen.shared.FileChooserType
@@ -131,7 +125,6 @@ import com.catpuppyapp.puppygit.utils.AppModel
 import com.catpuppyapp.puppygit.utils.DirSearchUtil
 import com.catpuppyapp.puppygit.utils.FsUtils
 import com.catpuppyapp.puppygit.utils.FsUtils.PasteResult
-import com.catpuppyapp.puppygit.utils.Libgit2Helper
 import com.catpuppyapp.puppygit.utils.Msg
 import com.catpuppyapp.puppygit.utils.MyLog
 import com.catpuppyapp.puppygit.utils.RegexUtil
@@ -143,7 +136,6 @@ import com.catpuppyapp.puppygit.utils.cache.ThumbCache
 import com.catpuppyapp.puppygit.utils.changeStateTriggerRefreshPage
 import com.catpuppyapp.puppygit.utils.checkFileOrFolderNameAndTryCreateFile
 import com.catpuppyapp.puppygit.utils.compareStringAsNumIfPossible
-import com.catpuppyapp.puppygit.utils.createAndInsertError
 import com.catpuppyapp.puppygit.utils.doJob
 import com.catpuppyapp.puppygit.utils.doJobThenOffLoading
 import com.catpuppyapp.puppygit.utils.filterAndMap
@@ -242,10 +234,7 @@ fun FilesInnerPage(
     isPasteMode:MutableState<Boolean>,
     selectedItems:CustomStateListSaveable<FileItemDto>,
     checkOnly:MutableState<Boolean>,
-    selectedRepo:CustomStateSaveable<RepoEntity>,
 
-    goToRepoPage:(targetIdIfHave:String)->Unit,
-    goToChangeListPage:(repoWillShowInChangeListPage:RepoEntity)->Unit,
     lastPathByPressBack: MutableState<String>,
     curPathFileItemDto:CustomStateSaveable<FileItemDto>,
     currentPathBreadCrumbList:CustomStateListSaveable<FileItemDto>,
@@ -519,104 +508,7 @@ fun FilesInnerPage(
     val loadingRepoList = rememberSaveable { mutableStateOf(false) }
     val loadingRepoListJob = mutableCustomBoxOf<Job?>(stateKeyTag, "loadingRepoListJob") { null }  //如果不remember，这个值会被反复赋值，导致之前存的任务被冲掉
     val fileFullPathForApplyAsPatch = rememberSaveable { mutableStateOf("") }
-    val allRepoList = mutableCustomStateListOf(stateKeyTag, "allRepoList", listOf<RepoEntity>())
     val initApplyAsPatchDialog = { item: FileItemDto ->
-        //这里如果仓库特别多，查特别慢，用户会有卡住的感觉，所以先显示弹窗，
-        // 然后在弹窗显示个loading...，加载完成前不能点击确定，但能点击取消，
-        // 同时异步查仓库列表，查完后再在弹窗显示就行了
-
-        //clear err msg
-        errMsgForApplyPatch.value = ""
-
-        val patchFileFullPath = item.fullPath
-        //parent dir name, use to match repo name
-        val parentName = item.toFile().parentFile?.name ?: ""
-
-
-        loadingRepoList.value = true
-
-        loadingRepoListJob.value = doJob job@{
-            val result = runCatching {
-//                delay(10_000)  // test
-
-                //从db查仓库列表
-                val repoDb = AppModel.dbContainer.repoRepository
-                //这里不需要查底层仓库信息，实际上只需要仓库完整路径，如果有必要还可以优化下，改成只查name 和 fullpath，不查整个repo entity
-                val listFromDb = repoDb.getReadyRepoList(requireSyncRepoInfoWithGit = false)
-
-                delay(1)  //调度点，响应job.cancel()
-
-                //存到状态变量
-                allRepoList.value.apply {
-                    clear()
-                    addAll(listFromDb)
-                }
-
-
-                //检查当前选中的仓库是否仍有效
-                if (listFromDb.isNotEmpty()) {
-                    // if selectedRepo not in list(例如之前选过，然后被删除了), select first
-                    val selectedRepoId = selectedRepo.value.id
-
-                    // repo name match dir name first, it none match, check last selected repo id , if valid , use it, else use idx 0
-                    val repoNameMatchedDirNameIdx = listFromDb.indexOfFirst { it.repoName == parentName }.let { if (it < 0) listFromDb.indexOfFirst { selectedRepoId == it.id } else it }
-                    selectedRepo.value = listFromDb[repoNameMatchedDirNameIdx.coerceAtLeast(0)]
-
-                    delay(1)
-                }
-
-                loadingRepoList.value = false
-            }
-
-            if (result.isFailure) {
-                val errMsg = result.exceptionOrNull()?.localizedMessage ?: "load repos err"
-
-                errMsgForApplyPatch.value = errMsg
-                loadingRepoList.value = false
-
-                MyLog.e(TAG, "loading repo list for ApplyAsPatchDialog err: $errMsg")
-            }
-        }
-
-        fileFullPathForApplyAsPatch.value = patchFileFullPath
-        showApplyAsPatchDialog.value = true
-    }
-
-    if (showApplyAsPatchDialog.value) {
-        ApplyPatchDialog(
-            errMsg = errMsgForApplyPatch.value,
-            checkOnly = checkOnly,
-            selectedRepo = selectedRepo,
-            patchFileFullPath = fileFullPathForApplyAsPatch.value,
-            repoList = allRepoList.value,
-            loadingRepoList = loadingRepoList.value,
-            onCancel = {
-                showApplyAsPatchDialog.value = false;
-
-                //取消加载仓库的job，因为用户可能在加载完之前就关了弹窗，若不取消，
-                // 就还在加载，这时用户如果再点应用仓库，两个任务会冲突，
-                // 第2个没执行完，第1个执行完，用户会看到上次加载出的仓库，
-                // 然后等会仓库列表又会刷新，因为这时第2个任务执行完了。。。
-                // 总之为了避免问题，这里取消下上次的job，减少出问题的概率（但理论上并不能完全避免）
-                runCatching { loadingRepoListJob.value?.cancel() }
-            },
-            onErrCallback = { e, selectedRepoId ->
-                val errMsgPrefix = "apply patch err: err="
-                Msg.requireShowLongDuration(e.localizedMessage ?: errMsgPrefix)
-                createAndInsertError(selectedRepoId, errMsgPrefix + e.localizedMessage)
-                MyLog.e(TAG, "#ApplyPatchDialog err: $errMsgPrefix${e.stackTraceToString()}")
-            },
-            onFinallyCallback = {
-                showApplyAsPatchDialog.value = false
-
-                if (enableFilterState.value.not()) {
-                    changeStateTriggerRefreshPage(needRefreshFilesPage)
-                }
-            },
-            onOkCallback = {
-                Msg.requireShow(activityContext.getString(R.string.success))
-            }
-        )
     }
 
 
@@ -687,28 +579,6 @@ fun FilesInnerPage(
 //        copyThenShowCopied(getFilePathStrBasedRepoDir(realFullPath, returnResultStartsWithSeparator = true))
 //    }
 
-    val copyRepoRelativePath = { realFullPath: String ->
-        try {
-            val repo = Libgit2Helper.findRepoByPath(realFullPath)
-            if (repo == null) {
-                Msg.requireShow(activityContext.getString(R.string.no_repo_found))
-            } else {
-                repo.use {
-                    val realtivePath = Libgit2Helper.getRelativePathUnderRepo(Libgit2Helper.getRepoWorkdirNoEndsWithSlash(it), realFullPath)
-
-                    // well, the repo already found, but the path got null, usually it happens when trying to copy a repo-relative-path from a repo folder
-                    if (realtivePath == null) {
-                        Msg.requireShow(activityContext.getString(R.string.path_not_under_repo))
-                    } else {
-                        copyThenShowCopied(realtivePath)
-                    }
-                }
-            }
-        } catch (e: Exception) {
-            Msg.requireShowLongDuration(e.localizedMessage ?: "err")
-            MyLog.e(TAG, "#copyRepoRelativePath err: ${e.stackTraceToString()}")
-        }
-    }
 
 
     // details variables block start
@@ -994,17 +864,13 @@ fun FilesInnerPage(
 //        copyPath@{
 //            copyPath(it.fullPath)
 //        },
-        fileHistory@{
-            goToFileHistory(it.fullPath, activityContext)
-        },
+
 
         copyFullPath@{
             copyThenShowCopied(it.fullPath)
         },
 
-        copyRepoRelativePath@{
-            copyRepoRelativePath(it.fullPath)
-        },
+
 
         details@{
             initDetailsDialog(listOf(it))
@@ -1037,9 +903,7 @@ fun FilesInnerPage(
         copyFullPath@{
             copyThenShowCopied(it.fullPath)
         },
-        copyRepoRelativePath@{
-            copyRepoRelativePath(it.fullPath)
-        },
+
         importAsRepo@{
             initImportAsRepoDialog(listOf(it.fullPath))
         },
@@ -1394,35 +1258,7 @@ fun FilesInnerPage(
 
 
     val findRepoThenGoToReposOrChangList = { fullPath: String, trueGoToReposFalseGoToChangeList: Boolean ->
-        doJobThenOffLoading job@{
-            try {
-                val repo = Libgit2Helper.findRepoByPath(fullPath)
-                if (repo == null) {
-                    Msg.requireShow(activityContext.getString(R.string.not_found))
-                } else {
-                    val repoWorkDir = Libgit2Helper.getRepoWorkdirNoEndsWithSlash(repo)
-                    val onlyReturnReadyRepo = !trueGoToReposFalseGoToChangeList  // if go to repos page, no need require repo ready; if go to changelist, require a ready repo
-                    val target = AppModel.dbContainer.repoRepository.getByFullSavePath(
-                        repoWorkDir,
-                        onlyReturnReadyRepo = onlyReturnReadyRepo,
-                        requireSyncRepoInfoWithGit = false
-                    )
-                    if (target == null) {
-                        Msg.requireShow(activityContext.getString(R.string.not_found))
-                    } else {
-                        if (trueGoToReposFalseGoToChangeList) {
-                            goToRepoPage(target.id)
-                        } else {
-                            goToChangeListPage(target)
-                        }
-                    }
-                }
 
-            } catch (e: Exception) {
-                Msg.requireShowLongDuration(e.localizedMessage ?: "err")
-                MyLog.e(TAG, "#findRepoThenGoToReposOrChangList err: fullPath=$fullPath, trueGoToReposFalseGoToChangeList=$trueGoToReposFalseGoToChangeList, err=${e.localizedMessage}")
-            }
-        }
     }
 
 
@@ -1610,14 +1446,6 @@ fun FilesInnerPage(
 
 
                                             if (isFileChooser.not()) {
-                                                DropdownMenuItem(
-                                                    enabled = enableMenuItem,
-                                                    text = { Text(stringResource(R.string.copy_repo_relative_path)) },
-                                                    onClick = {
-                                                        breadCrumbDropDownMenuExpandState.value = false
-                                                        copyRepoRelativePath(it.fullPath)
-                                                    }
-                                                )
                                                 DropdownMenuItem(
                                                     enabled = enableMenuItem,
                                                     text = { Text(stringResource(R.string.import_as_repo)) },
@@ -1905,69 +1733,7 @@ fun FilesInnerPage(
 
     //x 废弃，一旋转屏幕，弹窗也会关闭，所以无所谓) 这个应该用remember，因为屏幕一旋转，选中列表会被清空，所以，就算显示删除对话框，也不知道该删什么
     val showRemoveFromGitDialog = rememberSaveable { mutableStateOf(false) }
-    if (showRemoveFromGitDialog.value) {
-        ConfirmDialog(
-            title = stringResource(id = R.string.remove_from_git),
-            text = stringResource(R.string.will_remove_selected_items_from_git_are_u_sure),
-            okTextColor = MyStyleKt.TextColor.danger(),
-            onCancel = { showRemoveFromGitDialog.value = false }
-        ) {
-            //关闭弹窗
-            showRemoveFromGitDialog.value = false
 
-            //执行删除
-            doJobThenOffLoading(loadingOn = loadingOn, loadingOff = loadingOff) {
-                val selectedItems = selectedItems.value.toList()
-
-                if (selectedItems.isEmpty()) {
-                    Msg.requireShow(activityContext.getString(R.string.no_item_selected))
-                    //退出选择模式和刷新页面
-//                    filesPageQuitSelectionMode()
-//                    changeStateTriggerRefreshPage(needRefreshFilesPage)
-                    return@doJobThenOffLoading  // 结束操作
-                }
-
-                //注意：如果选中的文件在不同的目录下，可能会失效，因为这里仅通过第一个元素查找仓库，多数情况下不会有问题，因为选择文件默认只能在同一目录选（虽然没严格限制导致有办法跳过）
-                var repoWillUse = Libgit2Helper.findRepoByPath(selectedItems[0].fullPath)
-                if (repoWillUse == null) {
-                    Msg.requireShowLongDuration(activityContext.getString(R.string.err_dir_is_not_a_git_repo))
-                    //退出选择模式和刷新页面
-//                    filesPageQuitSelectionMode()
-//                    changeStateTriggerRefreshPage(needRefreshFilesPage)
-                    return@doJobThenOffLoading  // 结束操作
-                }
-
-                //存在有效仓库
-
-                // .use 的好处是用完会自动 close，省得手动关
-                repoWillUse.use { repo ->
-                    val repoWorkDirFullPath = Libgit2Helper.getRepoWorkdirNoEndsWithSlash(repo)
-                    MyLog.d(TAG, "#RemoveFromGitDialog: will remove files from repo workdir: '${repoWorkDirFullPath}'")
-
-                    val repoIndex = repo.index()
-
-                    //开始循环，删除所有选中文件
-                    selectedItems.forEachBetter {
-                        val relativePathUnderRepo = getFilePathUnderParent(repoWorkDirFullPath, it.fullPath)
-                        //存在有效仓库，且文件的仓库内相对路径不为空，且不是.git目录本身，且不是.git目录下的文件
-                        Libgit2Helper.removeFromGit(repoIndex, relativePathUnderRepo, it.isFile)
-                    }
-
-                    //保存修改
-                    repoIndex.write()
-
-                }
-
-                Msg.requireShow(activityContext.getString(R.string.success))
-
-                //没必要退出选择模式，也没必要刷新目录，是从git移除，又不会影响这里显示的的文件，这显示的文件属于git的worktree区域
-                //退出选择模式并刷新目录
-//                filesPageQuitSelectionMode()
-//                changeStateTriggerRefreshPage(needRefreshFilesPage)
-
-            }
-        }
-    }
 
 
     val showCopyOrMoveOrExportFileErrDialog = rememberSaveable { mutableStateOf(false) }
@@ -2369,128 +2135,8 @@ fun FilesInnerPage(
         }
     }
 
-    if (showInitRepoDialog.value) {
-        val selctedDirs = initRepoList.value
-
-        if (selctedDirs.isEmpty()) {
-            showInitRepoDialog.value = false
-            Msg.requireShow(stringResource(R.string.no_dir_selected))
-        } else {
-            ConfirmDialog(
-                title = stringResource(R.string.init_repo),
-                requireShowTextCompose = true,
-                textCompose = {
-                    ScrollableColumn {
-                        MySelectionContainer {
-                            Text(stringResource(R.string.will_init_selected_folders_to_git_repos_are_you_sure))
-                        }
-
-                        Spacer(Modifier.height(10.dp))
-
-                        MyCheckBox(text = "bare", value = initRepoAsBare)
-                    }
-                },
-                okBtnEnabled = selctedDirs.isNotEmpty(),
-                onCancel = { showInitRepoDialog.value = false }
-            ) {
-                showInitRepoDialog.value = false
-                val isBbare = initRepoAsBare.value
-                doJobThenOffLoading(loadingOn, loadingOff, activityContext.getString(R.string.loading)) {
-                    try {
-                        var successCnt = 0
-                        selctedDirs.forEachBetter { dirPath ->
-                            try {
-                                Libgit2Helper.initGitRepo(dirPath, isBbare)
-                                successCnt++
-                            } catch (e: Exception) {
-//                            Msg.requireShowLongDuration(e.localizedMessage ?: "err")
-                                MyLog.e(TAG, "init repo in FilesPage err: path=${dirPath}, err=${e.localizedMessage}")
-                            }
-                        }
-
-                        Msg.requireShowLongDuration(replaceStringResList(activityContext.getString(R.string.n_inited), listOf("" + successCnt)))
-                    } finally {
-                        if (enableFilterState.value.not()) {
-                            changeStateTriggerRefreshPage(needRefreshFilesPage)
-                        } else {
-                            val filterList = filterList.value
-                            filterList.toList().forEachIndexedBetter { idx, item ->
-                                if (selctedDirs.contains(item.fullPath)) {
-                                    filterList[idx] = FileItemDto.genFileItemDtoByFile(File(item.fullPath), activityContext)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-    }
 
 
-    if (showImportAsRepoDialog.value) {
-        val selctedDirs = importAsRepoList.value
-
-        if (selctedDirs.isEmpty()) {
-            showImportAsRepoDialog.value = false
-            Msg.requireShow(stringResource(R.string.no_dir_selected))
-        } else {
-            ConfirmDialog(
-                title = stringResource(R.string.import_repo),
-                requireShowTextCompose = true,
-                textCompose = {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(5.dp)
-                            .verticalScroll(rememberScrollState())
-                    ) {
-                        GrantManageStoragePermissionClickableText(activityContext)
-
-                        Spacer(Modifier.height(5.dp))
-
-                        MyCheckBox(text = stringResource(R.string.paths_are_repo_parent_dir), value = isReposParentFolderForImport)
-
-                        Spacer(Modifier.height(5.dp))
-
-                        if (isReposParentFolderForImport.value) {
-                            MySelectionContainer {
-                                DefaultPaddingText(stringResource(R.string.will_scan_repos_under_folders))
-                            }
-                        }
-                    }
-                },
-                okBtnText = stringResource(R.string.ok),
-                cancelBtnText = stringResource(R.string.cancel),
-                okBtnEnabled = selctedDirs.isNotEmpty(),
-                onCancel = { showImportAsRepoDialog.value = false },
-            ) {
-                doJobThenOffLoading(loadingOn, loadingOff, activityContext.getString(R.string.importing)) {
-                    val importRepoResult = ImportRepoResult()
-                    try {
-                        selctedDirs.forEachBetter { dirPath ->
-                            val result = AppModel.dbContainer.repoRepository.importRepos(dir = dirPath, isReposParent = isReposParentFolderForImport.value)
-                            importRepoResult.all += result.all
-                            importRepoResult.success += result.success
-                            importRepoResult.failed += result.failed
-                            importRepoResult.existed += result.existed
-                        }
-
-                        showImportAsRepoDialog.value = false
-
-                        Msg.requireShowLongDuration(replaceStringResList(activityContext.getString(R.string.n_imported), listOf("" + importRepoResult.success)))
-                    } catch (e: Exception) {
-                        //出错的时候，importRepoResult的计数不一定准，有可能比实际成功和失败的少，不过不可能多
-                        MyLog.e(TAG, "import repo from FilesPage err: importRepoResult=$importRepoResult, err=" + e.stackTraceToString())
-                        Msg.requireShowLongDuration("err: ${e.localizedMessage}")
-                    } finally {
-                        // because import doesn't change Files page, so need not do anything yet
-                    }
-                }
-
-            }
-        }
-    }
 
 
     if (showDetailsDialog.value) {
@@ -2625,56 +2271,7 @@ fun FilesInnerPage(
 
 
     val showIgnoreDialog = rememberSaveable { mutableStateOf(false) }
-    if (showIgnoreDialog.value) {
-        val selectedItems = selectedItems.value
 
-        GitIgnoreDialog(
-            showIgnoreDialog = showIgnoreDialog,
-            loadingOn = loadingOn,
-            loadingOff = loadingOff,
-            activityContext = activityContext,
-            getRepository = {
-                try {
-                    var repoWillUse = Libgit2Helper.findRepoByPath(selectedItems[0].fullPath)
-                    if (repoWillUse == null) {
-                        Msg.requireShowLongDuration(activityContext.getString(R.string.err_dir_is_not_a_git_repo))
-                    }
-
-                    repoWillUse
-                } catch (e: Exception) {
-                    MyLog.e(TAG, "#getRepository err: ${e.stackTraceToString()}")
-                    Msg.requireShowLongDuration("err: ${e.localizedMessage}")
-
-                    null
-                }
-            },
-            getIgnoreItems = { repoWorkDirFullPath: String ->
-                //这里不用捕获异常，若出错，会在onCatch处理
-                val selectedItemList = selectedItems.toList()
-                if (selectedItemList.isEmpty()) {
-                    Msg.requireShowLongDuration(activityContext.getString(R.string.no_item_selected))
-                }
-
-                selectedItemList.map {
-                    IgnoreItem(pathspec = getFilePathUnderParent(repoWorkDirFullPath, it.fullPath), isFile = it.isFile)
-                }
-            },
-            onCatch = { e: Exception ->
-                val errMsg = e.localizedMessage
-                Msg.requireShowLongDuration("err: " + errMsg)
-                MyLog.e(TAG, "ignore files err: ${e.stackTraceToString()}")
-            },
-            onFinally = { repoWorkDirFullPath ->
-                //过滤模式关闭 且 当前目录是仓库workdir根目录则刷新页面
-                //过滤模式不刷新页面：过滤模式涉及递归搜索，忽略文件没必要重新过滤，顶多遗漏一个新增的.gitignore文件，可以接受
-                //当前目录非仓库workdir根目录不刷新页面：因为只有仓库根目录可能的.gitignore文件可能会被创建或更新，所以只有当前目录为仓库workdir根目录，才有必要刷新
-                if (enableFilterState.value.not() && currentPath() == repoWorkDirFullPath) {
-                    //因为有可能会添加 .gitignore 文件，所以需要刷新下页面
-                    changeStateTriggerRefreshPage(needRefreshFilesPage)
-                }
-            }
-        )
-    }
 
 
     val countNumOnClickForSelectAndPasteModeBottomBar = {
@@ -3382,11 +2979,6 @@ fun FilesInnerPage(
         }
     }
 
-    if (filesPageRequestFromParent.value == PageRequest.copyRepoRelativePath) {
-        PageRequest.clearStateThenDoAct(filesPageRequestFromParent) {
-            copyRepoRelativePath(currentPath())
-        }
-    }
 
     if (filesPageRequestFromParent.value == PageRequest.goToInternalStorage) {
         PageRequest.clearStateThenDoAct(filesPageRequestFromParent) {

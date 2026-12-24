@@ -26,7 +26,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import com.catpuppyapp.puppygit.compose.GoToTopAndGoToBottomFab
 import com.catpuppyapp.puppygit.compose.LongPressAbleIconBtn
 import com.catpuppyapp.puppygit.constants.Cons
-import com.catpuppyapp.puppygit.data.entity.RepoEntity
 import com.catpuppyapp.puppygit.dto.FileItemDto
 import com.catpuppyapp.hahanote.R
 import com.catpuppyapp.puppygit.screen.content.homescreen.innerpage.FilesInnerPage
@@ -210,7 +209,6 @@ fun FileChooserScreen(
     val filesPageCurrentPathFileList = mutableCustomStateListOf(keyTag = stateKeyTag, keyName = "filesPageCurrentPathFileList", initValue = listOf<FileItemDto>()) //路径字符串，用路径分隔符分隔后的list
     val filesPageRequestFromParent = rememberSaveable { mutableStateOf("")}
     val filesPageCheckOnly = rememberSaveable { mutableStateOf(false)}
-    val filesPageSelectedRepo = mutableCustomStateOf(keyTag = stateKeyTag, keyName = "filesPageSelectedRepo", RepoEntity(id="") )
 
 
     //无用变量，开始：这些变量在这个页面无用，但占位置
@@ -363,9 +361,6 @@ fun FileChooserScreen(
             isPasteMode = filesPageIsPasteMode,
             selectedItems = filesPageSelectedItems,
             checkOnly = filesPageCheckOnly,
-            selectedRepo = filesPageSelectedRepo,
-            goToRepoPage={},
-            goToChangeListPage={},
             lastPathByPressBack=filesPageLastPathByPressBack,
             curPathFileItemDto=filesPageCurPathFileItemDto,
             currentPathBreadCrumbList=filesPageCurrentPathBreadCrumbList,

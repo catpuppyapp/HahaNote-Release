@@ -35,7 +35,7 @@ import io.github.rosemoe.sora.lang.styling.Styles
 import io.github.rosemoe.sora.langs.textmate.TextMateLanguage
 import io.github.rosemoe.sora.text.Content
 import io.github.rosemoe.sora.text.ContentReference
-import io.ktor.util.collections.ConcurrentMap
+import java.util.concurrent.*
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -55,8 +55,8 @@ import kotlin.math.absoluteValue
 
 
 private const val TAG = "MyCodeEditor"
-//private val highlightMapShared: MutableMap<String, Map<String, AnnotatedStringResult>> = ConcurrentMap()
-//private val stylesMapShared: MutableMap<String, StylesResult> = ConcurrentMap()
+//private val highlightMapShared: MutableMap<String, Map<String, AnnotatedStringResult>> = ConcurrentHashMap()
+//private val stylesMapShared: MutableMap<String, StylesResult> = ConcurrentHashMap()
 
 
 class MyCodeEditor(
@@ -91,15 +91,15 @@ class MyCodeEditor(
     //{fieldsId: syntaxHighlightId: AnnotatedString}
     // a fieldsId+syntaxHighlightId can located a AnnotatedString
     // 一个fieldsId+syntaxHighlightId定位一个AnnotatedString
-    val highlightMap: MutableMap<String, SyntaxHighlightResult> = ConcurrentMap()
+    val highlightMap: MutableMap<String, SyntaxHighlightResult> = ConcurrentHashMap()
     //{fieldsId: StylesResult}
-    val stylesMap: MutableMap<String, StylesResult> = ConcurrentMap()
-//    val editorStateMap: MutableMap<String, TextEditorState> = ConcurrentMap()
+    val stylesMap: MutableMap<String, StylesResult> = ConcurrentHashMap()
+//    val editorStateMap: MutableMap<String, TextEditorState> = ConcurrentHashMap()
 
     // to avoid create same AnnotatedString for each `MyTextFieldState`,
     //   so create a cache, if already exist an instance has same value with target field, reuse it
     // key is `syntaxHighlightId` of `MyTextFieldState`
-    val annotatedStringCachedMap: MutableMap<String, AnnotatedString> = ConcurrentMap()
+    val annotatedStringCachedMap: MutableMap<String, AnnotatedString> = ConcurrentHashMap()
 
     private val stylesRequestLock = Mutex()
     private val analyzeLock = Mutex()

@@ -8,17 +8,14 @@ plugins {
 //    id("org.jetbrains.kotlin.android")
 //    id("kotlin-android-extensions")  //不能和kotlin-parcelize一起启用
     id("com.google.devtools.ksp")
-    id("androidx.room")
+//    id("androidx.room")
 //    kotlin("jvm") version "1.9.23"
 //    kotlin("plugin.serialization")  == id("org.jetbrains.kotlin.plugin.serialization")
     id("org.jetbrains.kotlin.plugin.serialization")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val dbSchemaLocation="$projectDir/schemas"
-room {
-    schemaDirectory(dbSchemaLocation)
-}
+
 
 android {
     packaging {
@@ -203,7 +200,7 @@ dependencies {
 
 
     // ktor for http server (git pull/push api)
-//    val ktorVersion = "3.2.2"
+    val ktorVersion = "3.2.2"
 //    implementation("io.ktor:ktor-server-core:$ktorVersion")
 //    implementation("io.ktor:ktor-server-netty:$ktorVersion")
 //    implementation("io.ktor:ktor-serialization-kotlinx-json:$ktorVersion")
@@ -236,13 +233,13 @@ dependencies {
 //    implementation("com.github.kaleidot725:text-editor-compose:0.6.0")
 
     // room start
-    val room_version = "2.8.4"
-    implementation("androidx.room:room-runtime:$room_version")
-    annotationProcessor("androidx.room:room-compiler:$room_version")
-    // To use Kotlin Symbol Processing (KSP)
-    ksp("androidx.room:room-compiler:$room_version")
-    // optional - Kotlin Extensions and Coroutines support for Room
-    implementation("androidx.room:room-ktx:$room_version")
+//    val room_version = "2.8.4"
+//    implementation("androidx.room:room-runtime:$room_version")
+//    annotationProcessor("androidx.room:room-compiler:$room_version")
+//    // To use Kotlin Symbol Processing (KSP)
+//    ksp("androidx.room:room-compiler:$room_version")
+//    // optional - Kotlin Extensions and Coroutines support for Room
+//    implementation("androidx.room:room-ktx:$room_version")
     // room end
     // moshi json lib
     // moshi is weired, idk why so many adapaters etc......

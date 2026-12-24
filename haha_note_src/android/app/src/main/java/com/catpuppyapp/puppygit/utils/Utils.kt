@@ -17,18 +17,14 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmapOrNull
 import com.catpuppyapp.puppygit.constants.Cons
 import com.catpuppyapp.puppygit.constants.IndentChar
-import com.catpuppyapp.puppygit.data.entity.ErrorEntity
-import com.catpuppyapp.puppygit.data.entity.RepoEntity
 import com.catpuppyapp.puppygit.dto.AppInfo
 import com.catpuppyapp.puppygit.dto.LineNumParseResult
-import com.catpuppyapp.puppygit.dto.rawAppInfoToAppInfo
 import com.catpuppyapp.puppygit.etc.Ret
 import com.catpuppyapp.hahanote.R
 import com.catpuppyapp.puppygit.screen.shared.FuckSafFile
 import com.catpuppyapp.puppygit.settings.AppSettings
 import com.catpuppyapp.puppygit.settings.DirViewAndSort
 import com.catpuppyapp.puppygit.settings.SettingsUtil
-import com.github.git24j.core.Repository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -699,33 +695,6 @@ fun getParentPathEndsWithSeparator(path:String, trueWhenNoParentReturnSeparatorF
 //    return input.replace(Cons.separatorReplaceStr,"/")
 //}
 
-fun isRepoReadyAndPathExist(r: RepoEntity?): Boolean {
-    if(r==null) {
-        return false
-    }
-
-    //首先把仓库的gitRepoState更新一下，不然万一没更新状态，gitRepoState会是null，会导致后面误判仓库无效
-    runCatching {
-        Repository.open(r.fullSavePath)?.use { repo->
-            r.gitRepoState = repo.state()
-        }
-    }
-
-    if (Libgit2Helper.isRepoStatusReady(r)
-        && r.isActive == Cons.dbCommonTrue
-        && r.fullSavePath.isNotBlank()
-
-        //过滤地址有效但仓库无效的仓库
-        && r.gitRepoState != null
-    ) {
-        if (File(r.fullSavePath).exists()) {
-            return true;
-        }
-    }
-
-    return false
-}
-
 fun setErrMsgForTriggerNotify(hasErrState:MutableState<Boolean>,errMsgState:MutableState<String>,errMsg:String) {
     hasErrState.value=true;
     errMsgState.value=errMsg;
@@ -821,30 +790,6 @@ fun getStrShorterThanLimitLength(src:String, limit:Int=12):String {
     return if(src.length > limit) src.substring(0, limit)+"…" else src
 }
 
-suspend fun createAndInsertError(repoId:String, errMsg: String) {
-    if(repoId.isBlank() || errMsg.isBlank()) {
-        return
-    }
-
-    // if repo doesn't exist, return
-    val repoDb = AppModel.dbContainer.repoRepository
-    if(repoDb.getById(repoId) == null) {
-        MyLog.e(TAG, "$TAG#createAndInsertError: not found repo which matched the repoId '$repoId', and the errMsg is: $errMsg")
-        return
-    }
-
-    //更新repo表相关字段
-    repoDb.setNewErrMsg(repoId, errMsg)
-
-    val errDb = AppModel.dbContainer.errorRepository
-    errDb.insert(
-        ErrorEntity(
-            msg = errMsg,
-            repoId = repoId,
-            date = getNowInSecFormatted()
-        )
-    )
-}
 
 //做3件事：1记录错误信息到日志文件 2显示错误信息 3保存错误信息到数据库
 suspend fun showErrAndSaveLog(logTag:String, logMsg:String, showMsg:String, showMsgMethod:(String)->Unit, repoId:String, errMsgForErrDb:String = showMsg) {
@@ -852,7 +797,7 @@ suspend fun showErrAndSaveLog(logTag:String, logMsg:String, showMsg:String, show
     showMsgMethod(showMsg)
 
     //保存数据库(给用户看的，消息尽量简单些)
-    createAndInsertError(repoId, errMsgForErrDb)
+//    createAndInsertError(repoId, errMsgForErrDb)
 
     //记录到日志
     MyLog.e(logTag, logMsg)
@@ -955,19 +900,6 @@ fun getHostFromSshUrl(sshUrl: String): String? {
     val matchResult = regex.matchEntire(sshUrl)
 
     return matchResult?.groups?.get(2)?.value // 获取主机名
-}
-
-fun getDomainByUrl(url:String):String {
-    try {
-        if(Libgit2Helper.isHttpUrl(url)) { // http or https, only return host, no port
-            return URI.create(url).host ?: ""
-        }else { // ssh url
-            return getHostFromSshUrl(url) ?: ""
-        }
-    }catch (e:Exception) {
-        MyLog.e(TAG, "#getDomainByUrl err: url=$url, err=${e.localizedMessage}")
-        return ""
-    }
 }
 
 fun getFormattedLastModifiedTimeOfFile(file:File):String{
@@ -1205,21 +1137,6 @@ fun genHttpHostPortStr(host:String, port:String, https:Boolean = false) : String
     return "$prefix$host:$port"
 }
 
-fun getInstalledAppList(context:Context, selected:(AppInfo)->Boolean = {false}):List<AppInfo> {
-    val packageManager = context.packageManager
-    val packages = packageManager.getInstalledPackages(PackageManager.GET_META_DATA)
-    val apps = mutableListOf<AppInfo>()
-
-    for (pkg in packages) {
-        val applicationInfo = pkg.applicationInfo ?: continue
-
-        val appInfo = rawAppInfoToAppInfo(applicationInfo, packageManager, selected) ?: continue
-
-        apps.add(appInfo)
-    }
-
-    return apps
-}
 
 fun trimLineBreak(str:String) :String {
     return str.trim { it == '\n' || it == '\r' }

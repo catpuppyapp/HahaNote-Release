@@ -17,7 +17,6 @@ import com.catpuppyapp.puppygit.dev.DevFeature
 import com.catpuppyapp.puppygit.dto.UndoStack
 import com.catpuppyapp.puppygit.fileeditor.texteditor.state.EditorStateOnChangeCallerFrom
 import com.catpuppyapp.puppygit.fileeditor.texteditor.state.TextEditorState
-import com.catpuppyapp.puppygit.git.DiffableItem
 import com.catpuppyapp.hahanote.R
 import com.catpuppyapp.puppygit.screen.shared.CommitListFrom
 import com.catpuppyapp.puppygit.screen.shared.DiffFromScreen
@@ -25,7 +24,6 @@ import com.catpuppyapp.puppygit.screen.shared.FileChooserType
 import com.catpuppyapp.puppygit.screen.shared.FilePath
 import com.catpuppyapp.puppygit.utils.AppModel
 import com.catpuppyapp.puppygit.utils.FsUtils
-import com.catpuppyapp.puppygit.utils.Libgit2Helper
 import com.catpuppyapp.puppygit.utils.Msg
 import com.catpuppyapp.puppygit.utils.MyLog
 import com.catpuppyapp.puppygit.utils.UIHelper
@@ -41,59 +39,6 @@ import com.catpuppyapp.puppygit.utils.withMainContext
 import kotlinx.coroutines.CoroutineScope
 
 private const val TAG = "ScreenHelper"
-
-fun goToFileHistory(filePath: FilePath, activityContext: Context){
-    goToFileHistory(filePath.toFuckSafFile(activityContext).canonicalPath, activityContext)
-}
-
-fun goToFileHistory(fileFullPath:String, activityContext: Context){
-    doJobThenOffLoading job@{
-        try {
-            val repo = Libgit2Helper.findRepoByPath(fileFullPath)
-            if(repo == null) {
-                Msg.requireShow(activityContext.getString(R.string.no_repo_found))
-                return@job
-            }
-
-
-            // file is belong a repo, but need check is under .git folder
-            repo.use {
-                //检查文件是否在.git目录下，若在，直接返回，此目录下的文件无历史记录
-                val repoGitDirEndsWithSlash = Libgit2Helper.getRepoGitDirPathNoEndsWithSlash(it) + Cons.slash
-                if(fileFullPath.startsWith(repoGitDirEndsWithSlash)) {
-                    Msg.requireShowLongDuration(activityContext.getString(R.string.err_file_under_git_dir))
-                    return@job
-                }
-
-
-                val repoWorkDirPath = Libgit2Helper.getRepoWorkdirNoEndsWithSlash(it)
-                val relativePath = Libgit2Helper.getRelativePathUnderRepo(repoWorkDirPath, fileFullPath)
-                if(relativePath == null) {  // this should never happen, cuz go to file history only available for file, not for dir, and this only happens when the realFullPath = repoWorkDirPath
-                    Msg.requireShow(activityContext.getString(R.string.path_not_under_repo))
-                    return@job
-                }
-
-                val repoDb = AppModel.dbContainer.repoRepository
-                val repoFromDb = repoDb.getByFullSavePath(
-                    repoWorkDirPath,
-                    onlyReturnReadyRepo = false,  // if not ready, cant open at upside code, so reached here, no need more check about ready, is 100% ready
-                    requireSyncRepoInfoWithGit = false,  // no need
-                )
-
-                if(repoFromDb == null) {
-                    Msg.requireShowLongDuration(activityContext.getString(R.string.plz_import_repo_then_try_again))
-                    return@job
-                }
-
-                goToFileHistoryByRelativePathWithMainContext(repoFromDb.id, relativePath)
-            }
-
-        }catch (e:Exception) {
-            Msg.requireShowLongDuration(e.localizedMessage?:"err")
-            MyLog.e(TAG, "#goToFileHistory err: ${e.stackTraceToString()}")
-        }
-    }
-}
 
 suspend fun goToFileHistoryByRelativePathWithMainContext(repoId:String, relativePathUnderRepo:String) {
     withMainContext {
@@ -430,58 +375,6 @@ fun goToCommitListScreen(repoId: String, fullOid:String, from: CommitListFrom, s
 
         //注：如果fullOidKey传null，会变成字符串 "null"，然后查不出东西，返回空字符串，与其在导航组件取值时做处理，不如直接传空字符串，不做处理其实也行，只要“null“作为cache key取不出东西就行，但要是不做处理万一字符串"null"作为cache key能查出东西，就歇菜了，总之，走正常流程取得有效cache key，cache value传空字符串，即可
         AppModel.navController.navigate(Cons.nav_CommitListScreen + "/" + repoId + "/" + (if(isHEAD) "1" else "0")+"/"+ from.code +"/"+fullOidCacheKey+"/"+shortBranchNameCacheKey)
-    }
-}
-
-fun goToDiffScreen(
-//    relativePathList:List<String>,
-    diffableList:List<DiffableItem>,
-    repoId: String,
-    fromTo: String,
-    commit1OidStr:String,
-    commit2OidStr:String,
-    isDiffToLocal:Boolean,
-    curItemIndexAtDiffableList:Int,
-    localAtDiffRight:Boolean,
-    fromScreen:String,
-) {
-    doJobWithMainContext {
-//        val relativePathCacheKey = NaviCache.setThenReturnKey(relativePathList)
-
-        //设置条目列表
-//        val invalidCacheKey = getRandomUUID(10)
-        //等于null说明目标页面不需要此列表，所以不用设置
-        val diffableListCacheKey = NaviCache.setThenReturnKey(diffableList) ;
-
-//        val isMultiMode = if(fromScreen != DiffFromScreen.FILE_HISTORY.code) 1 else 0
-        val isMultiMode:Boolean = if(DiffFromScreen.isFromFileHistory(fromScreen)) false else !DevFeature.singleDiff.state.value;
-
-        AppModel.navController.navigate(
-            Cons.nav_DiffScreen +
-                    "/" + repoId +
-                    "/" + fromTo +
-                    "/" + commit1OidStr +
-                    "/" + commit2OidStr +
-                    "/" + (if(isDiffToLocal) 1 else 0)
-                    + "/" + curItemIndexAtDiffableList
-                    +"/" + (if(localAtDiffRight) 1 else 0)
-
-                    +"/" + fromScreen
-
-                    +"/"+diffableListCacheKey
-                    +"/"+(if(isMultiMode) 1 else 0)
-        )
-    }
-}
-
-/**
- * repoId 若为空字符串则代表新建，否则编辑已存在仓库
- */
-fun goToCloneScreen(repoId: String="") {
-    doJobWithMainContext {
-        AppModel.navController.navigate(
-            Cons.nav_CloneScreen+"/${repoId.ifBlank { Cons.dbInvalidNonEmptyId }}"
-        )
     }
 }
 

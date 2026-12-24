@@ -104,45 +104,6 @@ object FsUtils {
         }
     }
 
-    object Patch {
-        const val suffix = ".patch"
-
-        fun getPatchDir():File{
-            return AppModel.getOrCreatePatchDir()
-        }
-
-        fun newPatchFile(repoName:String, commitLeft:String, commitRight:String):File {
-            val patchDir = getPatchDir()
-
-            //在patchdir创建repo目录 (patch目录结构：patchDir/repoName/xxx..xxx.patch)
-            val parentDir = File(patchDir, repoName)
-            if(!parentDir.exists()) {
-                parentDir.mkdirs()
-            }
-
-            val commitLeft = Libgit2Helper.getShortOidStrByFull(commitLeft)
-            val commitRight = Libgit2Helper.getShortOidStrByFull(commitRight)
-
-            var file = File(parentDir.canonicalPath, genFileName(commitLeft, commitRight))
-            if(file.exists()) {  //如果文件已存在，重新生成一个，当然，仍然有可能存在，不过概率非常非常非常小，可忽略不计，因为文件名包含随机数和精确到分钟的时间戳
-                file = File(parentDir.canonicalPath, genFileName(commitLeft, commitRight))
-                if(file.exists()) {
-                    file = File(parentDir.canonicalPath, genFileName(commitLeft, commitRight))
-                    if(file.exists()) {
-                        file = File(parentDir.canonicalPath, genFileName(commitLeft, commitRight))
-                    }
-                }
-            }
-
-            return file
-        }
-
-        private fun genFileName(commitLeft: String, commitRight: String):String {
-            //文件名示例：abc1234..def3456-adeq12-202405031122.patch
-            return "$commitLeft..$commitRight-${getShortUUID(6)}-${getNowInSecFormatted(Cons.dateTimeFormatter_yyyyMMddHHmm)}$suffix"
-        }
-    }
-
     object FileMimeTypes {
         data class MimeTypeAndDescText(
             val type:String,
@@ -1056,28 +1017,7 @@ object FsUtils {
         }
     }
 
-    /**
-     * default disable edit files under these folders, because app may change it when running
-     * 判断路径是否处于app内置的禁止编辑的文件夹中
-     * 考虑：要不要在设置页面添加一个开关允许编辑这些路径下的文件？必要性不大，如果非编辑，可在内置editor手动关闭read-only或通过外部编辑器编辑，不过需要注意：如果用内部编辑器编辑有可能和app隐式更新这些文件发生冲突导致文件被错误覆盖。
-     */
-    @Deprecated("没必要检查是否只读，无所谓，用户编辑这些目录下的文件也不是不行，而且每次我打开这些目录下的文件，第一件事就是取消只读，不然光标无法显示，搜索后因为jetpackcompose限制难以同时实现关键字高亮和文字可编辑，搞得查找文字后就算找到了我也不知道关键字在哪，而且也没法用光标辅助定位上次我查看的位置，总之就是很恶心")
-    fun deprecated_isReadOnlyDir(path: String): Boolean {
-        return try {
-            //app内置某些文件默认不允许编辑，因为app会在运行时编辑这些文件，有可能冲突或覆盖app自动生成的内容
-            path.startsWith(AppModel.getOrCreateFileSnapshotDir().canonicalPath)
-                    || path.startsWith(AppModel.getOrCreateEditCacheDir().canonicalPath)
-                    || path.startsWith(AppModel.getOrCreateLogDir().canonicalPath)
-                    || path.startsWith(AppModel.certBundleDir.canonicalPath)
-                    || path.startsWith(AppModel.getOrCreateSettingsDir().canonicalPath)
-                    || path.startsWith(AppModel.getOrCreateSubmoduleDotGitBackupDir().canonicalPath)
-                    || path.startsWith(Lg2HomeUtils.getLg2Home().canonicalPath)
-        }catch (e:Exception) {
-            MyLog.e(TAG, "#isReadOnlyDir err: ${e.stackTraceToString()}")
-            false
-        }
 
-    }
 
     /**
      * 递归计算文件夹或文件的大小，结果会累加到itemsSize中，请在调用前自行重置其值为0

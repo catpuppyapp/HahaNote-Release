@@ -28,7 +28,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose") version kotlinVersion apply false
     id("org.jetbrains.kotlin.plugin.serialization") version kotlinVersion apply false
     id("com.google.devtools.ksp") version "2.3.6" apply false
-    id("androidx.room") version "2.7.2" apply false
+//    id("androidx.room") version "2.7.2" apply false
 
 }
 
