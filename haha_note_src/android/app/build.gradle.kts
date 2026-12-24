@@ -122,6 +122,14 @@ android {
             // Signing with the debug keys for now, so `flutter run --release` works.
             // 禁用签名，不然它直接用debug key签我的release apk了
 //            signingConfig = signingConfigs.getByName("debug")
+
+            isMinifyEnabled = false
+            isShrinkResources = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+                "gson.pro"
+            )
         }
     }
 }
