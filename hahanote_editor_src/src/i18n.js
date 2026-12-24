@@ -3,6 +3,8 @@ import { initReactI18next } from 'react-i18next'
 
 import zhCN from './locales/zh-CN/translation.json'
 import enUS from './locales/en-US/translation.json'
+import config from './config/config.js'
+
 
 const resources = {
     'zh-CN': {
@@ -25,7 +27,7 @@ function getLanguage() {
     return 'en-US'
 }
 
-const savedLanguage = localStorage.getItem('language')
+const savedLanguage = config.language
 
 i18n.use(initReactI18next).init({
     resources,

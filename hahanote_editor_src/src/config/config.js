@@ -1,0 +1,35 @@
+class Config {
+    constructor() {
+        this.language = ''
+    }
+
+    // 读取配置
+    load() {
+        const data = localStorage.getItem('config')
+
+        if (data) {
+            try {
+                Object.assign(this, JSON.parse(data))
+            } catch (e) {
+                console.error('read config error:', e)
+            }
+        }
+
+        return this
+    }
+
+    // 保存配置
+    save() {
+        localStorage.setItem(
+            'config',
+            JSON.stringify({
+                language: this.language
+            })
+        )
+    }
+}
+
+// 全局配置实例
+const config = new Config().load()
+
+export default config

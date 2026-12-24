@@ -14,6 +14,7 @@ import {
 } from "@tauri-apps/plugin-fs";
 import "./App.css";
 import { useTranslation } from 'react-i18next';
+import config from './config/config.js'
 
 
 
@@ -53,16 +54,18 @@ export default function App() {
   const changeLanguage = (lang) => {
     i18n.changeLanguage(lang)
 
-    localStorage.setItem('language', lang)
+    // 修改
+    config.language = 'en-US'
+
+    // 保存
+    config.save()
   };
 
   const editorRef = useRef(null);
   const viewRef = useRef(null);
   const contentRef = useRef("");
 
-  const [content, setContent] = useState(
-    "# Hello Markdown\n\n开始编辑..."
-  );
+  const [content, setContent] = useState("");
 
   const [filePath, setFilePath] = useState(null);
   const [dirty, setDirty] = useState(false);
