@@ -20,6 +20,9 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { stat } from "@tauri-apps/plugin-fs";
 import { oneDark } from "@codemirror/theme-one-dark";
 import { LogicalSize } from "@tauri-apps/api/dpi";
+import { open } from "@tauri-apps/plugin-shell";
+import { dirname, resolve } from "@tauri-apps/api/path";
+
 
 const args = await invoke('get_launch_args')
 const argConfigPath = args.config;
@@ -334,7 +337,7 @@ export default function App() {
             saveFile();
           }
         } catch (error) {
-          console.error("Failed to check file info:", error);
+          console.error("Failed to check need reload file or not:", error);
         }
       })
       .then((fn) => {
@@ -582,6 +585,59 @@ export default function App() {
     config.save();
   }
 
+  async function handlePreviewClick(e) {
+    const anchor = e.target.closest("a");
+
+    if (!anchor || !previewRef.current?.contains(anchor)) return;
+
+    const href = anchor.getAttribute("href");
+
+    if (!href) return;
+
+    // 保留页面内部锚点跳转
+    if (href.startsWith("#")) return;
+
+    e.preventDefault();
+
+    console.log("targetPath:", href)
+
+    try {
+      // External links
+      // 和 tauri.conf.json 中的 plugins.shell.open 正则应该匹配
+      if (/^((mailto:\w+)|(tel:\w+)|(https?:\/\/\w+)|(\/.*)|([A-Za-z]:\\.*))$/i.test(href)) {
+        await open(href);
+        return;
+      }
+
+      // Local file links
+      const cleanHref = decodeURIComponent(href.split(/[?#]/)[0]);
+
+      if (!cleanHref) return;
+
+      const targetPath = await resolve(
+        await dirname(filePath),
+        cleanHref
+      );
+
+      const extension = targetPath
+        .slice(targetPath.lastIndexOf("."))
+        .toLowerCase();
+
+      const textExtensions = [".txt", ".md", ".markdown"];
+
+      if (textExtensions.includes(extension)) {
+        await invoke("open_text_file", {
+          filePath: targetPath,
+          configPath: argConfigPath || null,
+        });
+      } else {
+        await open(targetPath);
+      }
+
+    } catch (error) {
+      console.error("Failed to open link:", error);
+    }
+  }
 
   return (
     <div className="app">
@@ -724,6 +780,7 @@ export default function App() {
         <section 
           className={`preview-pane ${previewVisible ? "" : "hidden"}`}
           ref={previewRef}
+          onClick={handlePreviewClick}
         >
           <article
             className="markdown-body"
