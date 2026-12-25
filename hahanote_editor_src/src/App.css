@@ -448,3 +448,10 @@ button svg {
 .markdown-body> :last-child {
   margin-bottom: 0;
 }
+.toolbar button:disabled {
+  color: var(--muted-text);
+  background-color: transparent;
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}

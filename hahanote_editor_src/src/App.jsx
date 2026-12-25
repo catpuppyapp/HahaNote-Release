@@ -152,32 +152,57 @@ export default function App() {
 
   // 初始化编辑器
   useEffect(() => {
-    const view = new EditorView({
-      doc: contentRef.current,
-      extensions: [
-        basicSetup,
-        markdown(),
-        lineWrapping.of(EditorView.lineWrapping),
-        editorTheme.of(theme === "dark" ? oneDark : syntaxHighlighting(defaultHighlightStyle)),
-        EditorView.updateListener.of((update) => {
-          if (contentLoaded.current && update.docChanged) {
-            const text = update.state.doc.toString();
+    let view;
+    let cancelled = false;
 
-            contentRef.current = text;
-            setContent(text);
-            setDirty(true);
-          }
-        }),
-      ],
-      parent: editorRef.current,
-    });
+    const initEditor = async () => {
+      try {
+        const content = await readTextFile(filePath);
 
-    viewRef.current = view;
+        if (cancelled) return;
 
-    loadFile();
+        contentRef.current = content;
+        setContent(content);
+
+        view = new EditorView({
+          doc: contentRef.current,
+          extensions: [
+            basicSetup,
+            markdown(),
+            lineWrapping.of(EditorView.lineWrapping),
+            editorTheme.of(
+              theme === "dark"
+                ? oneDark
+                : syntaxHighlighting(defaultHighlightStyle)
+            ),
+            EditorView.updateListener.of((update) => {
+              if (contentLoaded.current && update.docChanged) {
+                const text = update.state.doc.toString();
+
+                contentRef.current = text;
+                setContent(text);
+                setDirty(true);
+              }
+            }),
+          ],
+          parent: editorRef.current,
+        });
+
+        viewRef.current = view;
+        contentLoaded.current = true;
+        setDirty(false);
+      } catch (error) {
+        console.error("Failed to initialize editor:", error);
+      }
+    };
+
+    initEditor();
 
     return () => {
-      view.destroy();
+      cancelled = true;
+      contentLoaded.current = false;
+
+      view?.destroy();
       viewRef.current = null;
     };
   }, []);
