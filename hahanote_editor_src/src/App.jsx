@@ -3,7 +3,7 @@ import "highlight.js/styles/github.css";
 import { syntaxHighlighting, defaultHighlightStyle } from "@codemirror/language";
 import { useEffect, useRef, useState } from "react";
 import { EditorView, basicSetup } from "codemirror";
-import { Compartment } from "@codemirror/state";
+import { Compartment, EditorSelection } from "@codemirror/state";
 import { markdown } from "@codemirror/lang-markdown";
 import { undo, redo, undoDepth, redoDepth} from "@codemirror/commands";
 import { marked } from "marked";
@@ -15,7 +15,7 @@ import {
 import "./App.css";
 import { useTranslation } from 'react-i18next';
 import config from './config/config.js'
-import { Undo2, Redo2, Save, WrapText } from 'lucide-react'
+import { Undo2, Redo2, Save, WrapText, Languages, Moon, Sun } from 'lucide-react'
 import { invoke } from '@tauri-apps/api/core'
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
@@ -70,6 +70,16 @@ export default function App() {
   const { t, i18n } = useTranslation();
   const [editorZoom, setEditorZoom] = useState(config.editorZoom ?? 100);
   const [previewZoom, setPreviewZoom] = useState(config.previewZoom ?? 100);
+  const [showLanguageMenu, setShowLanguageMenu] = useState(false);
+  const [theme, setTheme] = useState(config.theme ?? "light");
+
+  async function changeTheme(value) {
+    setTheme(value);
+    await getCurrentWindow().setTheme(value);
+    document.documentElement.setAttribute("app-theme", value);
+    config.theme = value
+    config.save();
+  }
 
   const changeLanguage = (lang) => {
     i18n.changeLanguage(lang)
@@ -91,6 +101,11 @@ export default function App() {
 
   const [dirty, setDirty] = useState(false);
   const [wordWrap, setWordWrap] = useState(config.wordWrap ?? true);
+
+  useEffect(() => {
+    getCurrentWindow().setTheme(theme);
+    document.documentElement.setAttribute("app-theme", theme);
+  }, []);
 
   // 关闭文件时保存最后编辑位置
   useEffect(() => {
@@ -226,7 +241,6 @@ export default function App() {
   }
 
   function savePos() {
-    console.log("调用了savePos");
     const view = viewRef.current;
     if (!view || !filePath) return;
 
@@ -289,7 +303,7 @@ export default function App() {
   async function saveFile() {
     console.log(contentRef.current);
     await writeTextFile(filePath, contentRef.current);
-
+    savePos(filePath);
     setDirty(false);
   }
 
@@ -352,20 +366,58 @@ export default function App() {
         </div>
 
         <div className="toolbar-actions">
-          <select
-            value={i18n.language}
-            onChange={(e) => changeLanguage(e.target.value)}
-          >
-            <option value="zh-CN">{t('langChinese')}</option>
-            <option value="en-US">{t('langEnglish')}</option>
-          </select>
+          <div className="language-container">
+            <button
+              title={t('language')}
+              aria-label={t('language')}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setShowLanguageMenu(!showLanguageMenu)}
+            >
+              <Languages size={btnSize} />
+            </button>
+
+            {showLanguageMenu && (
+              <div className="language-menu">
+                <button
+                  className={i18n.language === "en-US" ? "active" : ""}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    changeLanguage("en-US");
+                    setShowLanguageMenu(false);
+                  }}
+                >
+                  {t('langEnglish')}
+                </button>
+                <button
+                  className={i18n.language === "zh-CN" ? "active" : ""}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    changeLanguage("zh-CN");
+                    setShowLanguageMenu(false);
+                  }}
+                >
+                  {t('langChinese')}
+                </button>
+              </div>
+            )}
+          </div>
           
+          <button
+            title={t('theme')}
+            aria-label={t('theme')}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => changeTheme(theme === "light" ? "dark" : "light")}
+          >
+            {theme === "light" ? <Moon size={btnSize} /> : <Sun size={btnSize} />}
+          </button>
+
           <hr />
 
           <button
             className={wordWrap ? "primary" : ""}
             title={t('softWrap')}
             aria-label={t('softWrap')}
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
               const next = !wordWrap;
               setWordWrap(next);
@@ -381,6 +433,7 @@ export default function App() {
             title={t('undo')}
             aria-label={t('undo')}
             disabled={!viewRef.current || undoDepth(viewRef.current.state) === 0}
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() =>
               viewRef.current &&
               undo(viewRef.current)
@@ -392,6 +445,7 @@ export default function App() {
           <button
             title={t('redo')}
             aria-label={t('redo')}
+            onMouseDown={(e) => e.preventDefault()}
             disabled={!viewRef.current || redoDepth(viewRef.current.state) === 0}
             onClick={() =>
               viewRef.current &&
@@ -405,6 +459,7 @@ export default function App() {
             title={t('save')}
             aria-label={t('save')}
             disabled={!dirty}
+            onMouseDown={(e) => e.preventDefault()}
             onClick={saveFile}
           >
             <Save size={btnSize} />

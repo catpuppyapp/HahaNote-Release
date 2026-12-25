@@ -10,6 +10,7 @@
     "fs:default",
     "core:window:allow-destroy",
     "fs:write-all",
+    "core:window:allow-set-theme",
     {
       "identifier": "fs:scope",
       "allow": [

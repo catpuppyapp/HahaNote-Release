@@ -4,6 +4,7 @@ class Config {
         this.editorZoom = 100
         this.previewZoom = 100
         this.wordWrap = true
+        this.theme = "light"
 
         /**
          * {
@@ -36,9 +37,7 @@ class Config {
     save() {
         localStorage.setItem(
             'config',
-            JSON.stringify({
-                language: this.language
-            })
+            JSON.stringify(this)
         )
     }
 }

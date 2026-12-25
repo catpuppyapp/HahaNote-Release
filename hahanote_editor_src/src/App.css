@@ -1,3 +1,17 @@
+:root {
+  --active-color: #2563eb;
+  --active-bg: #e8e8e8;
+  --menu-bg: #ffffff;
+  --menu-text: #333333;
+}
+
+[app-theme="dark"] {
+  --menu-bg: #222222;
+  --menu-text: #ffffff;
+  --active-bg: #333333;
+  --active-color: #60a5fa;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -295,3 +309,49 @@ button {
 button svg {
   flex-shrink: 0;
 }
+
+.toolbar-actions {
+  position: relative;
+}
+
+.language-menu {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  min-width: 120px;
+  padding: 4px;
+  background: var(--toolbar-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 100;
+  opacity: 1;
+  background-color: var(--menu-bg);
+}
+
+.language-menu button {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  text-align: left;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--menu-text);
+}
+
+.language-menu button.active {
+  background-color: var(--active-bg);
+  color: var(--active-color);
+  font-weight: 600;
+}
+
+.language-menu button:hover,
+.language-menu button.active {
+  background: var(--hover-bg);
+}
+
+.language-container {
+  position: relative;
+}
+
