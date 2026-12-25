@@ -1,15 +1,73 @@
 :root {
-  --active-color: #2563eb;
-  --active-bg: #e8e8e8;
+  color-scheme: light;
+
+  --active-color: #1d4ed8;
+  --active-bg: #dbeafe;
+
+  --bg-color: #ffffff;
+  --toolbar-bg: #f8fafc;
+  --panel-bg: #ffffff;
+  --header-bg: #f1f5f9;
   --menu-bg: #ffffff;
-  --menu-text: #333333;
+  --menu-text: #1e293b;
+  --hover-bg: #f1f5f9;
+
+  --text-color: #1e293b;
+  --secondary-text: #475569;
+  --muted-text: #64748b;
+
+  --border-color: #d1d5db;
+  --subtle-border: #e2e8f0;
+
+  --editor-gutter-bg: #f8fafc;
+  --editor-gutter-border: #e2e8f0;
+
+  --markdown-text: #24292f;
+  --markdown-heading-border: #d8dee4;
+  --markdown-quote-text: #57606a;
+  --markdown-quote-bg: #f6f8fa;
+  --markdown-code-bg: #eff1f3;
+  --markdown-pre-bg: #f6f8fa;
+  --markdown-table-bg: #f6f8fa;
+  --markdown-table-alt-bg: #fafbfc;
+  --markdown-link: #0969da;
+  --markdown-border: #d0d7de;
 }
 
 [app-theme="dark"] {
-  --menu-bg: #222222;
-  --menu-text: #ffffff;
-  --active-bg: #333333;
-  --active-color: #60a5fa;
+  color-scheme: dark;
+
+  --active-color: #93c5fd;
+  --active-bg: #1e3a5f;
+
+  --bg-color: #181818;
+  --toolbar-bg: #202020;
+  --panel-bg: #181818;
+  --header-bg: #252525;
+  --menu-bg: #252525;
+  --menu-text: #e5e7eb;
+  --hover-bg: #383838;
+
+  --text-color: #e5e7eb;
+  --secondary-text: #b0b0b0;
+  --muted-text: #999999;
+
+  --border-color: #3f3f3f;
+  --subtle-border: #333333;
+
+  --editor-gutter-bg: #202020;
+  --editor-gutter-border: #383838;
+
+  --markdown-text: #e1e4e8;
+  --markdown-heading-border: #444c56;
+  --markdown-quote-text: #b0b8c1;
+  --markdown-quote-bg: #252a30;
+  --markdown-code-bg: #343a40;
+  --markdown-pre-bg: #252a30;
+  --markdown-table-bg: #252a30;
+  --markdown-table-alt-bg: #2d333b;
+  --markdown-link: #58a6ff;
+  --markdown-border: #444c56;
 }
 
 * {
@@ -30,18 +88,28 @@ body {
     "Segoe UI",
     "Microsoft YaHei",
     sans-serif;
-  color: #242424;
+  color: var(--text-color);
+  background: var(--bg-color);
 }
 
 button {
   font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  cursor: pointer;
+}
+
+button svg {
+  flex-shrink: 0;
 }
 
 .app {
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--bg-color);
 }
 
 .toolbar {
@@ -51,8 +119,8 @@ button {
   align-items: center;
   justify-content: space-between;
   padding: 0 16px;
-  background: #fafafa;
-  border-bottom: 1px solid #ddd;
+  background: var(--toolbar-bg);
+  border-bottom: 1px solid var(--border-color);
 }
 
 .brand {
@@ -62,31 +130,33 @@ button {
 
 .filepath {
   font-size: 12px;
-  color: #888;
+  color: var(--muted-text);
 }
 
 .toolbar-actions {
   display: flex;
   align-items: center;
   gap: 6px;
+  position: relative;
 }
 
 .toolbar button {
   padding: 5px 12px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border-color);
   border-radius: 4px;
-  background: #fff;
+  background: var(--bg-color);
+  color: var(--text-color);
   cursor: pointer;
   font-size: 13px;
 }
 
 .toolbar button:hover {
-  background: #eee;
+  background: var(--hover-bg);
 }
 
 .toolbar button.primary {
   background: #2563eb;
-  color: white;
+  color: #ffffff;
   border-color: #2563eb;
 }
 
@@ -111,7 +181,7 @@ button {
 }
 
 .editor-pane {
-  border-right: 1px solid #ddd;
+  border-right: 1px solid var(--border-color);
 }
 
 .pane-header {
@@ -121,9 +191,9 @@ button {
   align-items: center;
   padding: 0 12px;
   font-size: 12px;
-  color: #777;
-  background: #f5f5f5;
-  border-bottom: 1px solid #ddd;
+  color: var(--secondary-text);
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--border-color);
 }
 
 .editor-container {
@@ -142,17 +212,14 @@ button {
 }
 
 .editor-container .cm-gutters {
-  background: #fafafa;
-  border-right: 1px solid #eee;
+  background: var(--editor-gutter-bg);
+  border-right: 1px solid var(--editor-gutter-border);
 }
 
 .preview-pane {
   overflow: auto;
-  background: white;
+  background: var(--panel-bg);
 }
-
-
-
 
 .statusbar {
   height: 24px;
@@ -162,25 +229,13 @@ button {
   padding: 0 12px;
   align-items: center;
   font-size: 11px;
-  color: #888;
-  background: #fafafa;
-  border-top: 1px solid #ddd;
+  color: var(--muted-text);
+  background: var(--toolbar-bg);
+  border-top: 1px solid var(--border-color);
 }
 
-
-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 8px;
-  cursor: pointer;
-}
-
-button svg {
-  flex-shrink: 0;
-}
-
-.toolbar-actions {
+/* Language menu */
+.language-container {
   position: relative;
 }
 
@@ -190,13 +245,12 @@ button svg {
   right: 0;
   min-width: 120px;
   padding: 4px;
-  background: var(--toolbar-bg);
+  background: var(--menu-bg);
+  color: var(--menu-text);
   border: 1px solid var(--border-color);
   border-radius: 6px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
   z-index: 100;
-  opacity: 1;
-  background-color: var(--menu-bg);
 }
 
 .language-menu button {
@@ -205,32 +259,27 @@ button svg {
   padding: 7px 10px;
   text-align: left;
   border: none;
+  border-radius: 4px;
   background: transparent;
-  cursor: pointer;
   color: var(--menu-text);
+  cursor: pointer;
+}
+
+.language-menu button:hover {
+  background: var(--hover-bg);
 }
 
 .language-menu button.active {
-  background-color: var(--active-bg);
+  background: var(--active-bg);
   color: var(--active-color);
   font-weight: 600;
 }
 
-.language-menu button:hover,
-.language-menu button.active {
-  background: var(--hover-bg);
-}
-
-.language-container {
-  position: relative;
-}
-
-
-
+/* Markdown */
 .markdown-body {
   padding: 12px 20px;
   margin: 0;
-  color: #24292f;
+  color: var(--markdown-text);
   font-size: 15px;
   line-height: 1.6;
   overflow-wrap: break-word;
@@ -255,13 +304,13 @@ button svg {
 .markdown-body h1 {
   font-size: 1.8em;
   padding-bottom: 8px;
-  border-bottom: 1px solid #d8dee4;
+  border-bottom: 1px solid var(--markdown-heading-border);
 }
 
 .markdown-body h2 {
   font-size: 1.45em;
   padding-bottom: 6px;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--subtle-border);
 }
 
 .markdown-body h3 {
@@ -296,9 +345,9 @@ button svg {
 .markdown-body blockquote {
   margin: 10px 0;
   padding: 4px 12px;
-  border-left: 3px solid #0969da;
-  color: #656d76;
-  background: #f6f8fa;
+  border-left: 3px solid var(--markdown-link);
+  color: var(--markdown-quote-text);
+  background: var(--markdown-quote-bg);
   border-radius: 0 4px 4px 0;
 }
 
@@ -314,8 +363,8 @@ button svg {
 .markdown-body pre {
   margin: 10px 0;
   padding: 12px 14px;
-  background: #f6f8fa;
-  border: 1px solid #e5e7eb;
+  background: var(--markdown-pre-bg);
+  border: 1px solid var(--subtle-border);
   border-radius: 6px;
   overflow-x: auto;
   line-height: 1.5;
@@ -330,7 +379,7 @@ button svg {
 
 .markdown-body code:not(pre code) {
   padding: 2px 5px;
-  background: #eff1f3;
+  background: var(--markdown-code-bg);
   border-radius: 4px;
   font-family: Consolas, monospace;
   font-size: 0.9em;
@@ -338,7 +387,7 @@ button svg {
 
 /* Links */
 .markdown-body a {
-  color: #0969da;
+  color: var(--markdown-link);
   text-decoration: none;
 }
 
@@ -358,17 +407,17 @@ button svg {
 .markdown-body th,
 .markdown-body td {
   padding: 6px 10px;
-  border: 1px solid #d0d7de;
+  border: 1px solid var(--markdown-border);
   text-align: left;
 }
 
 .markdown-body th {
-  background: #f6f8fa;
+  background: var(--markdown-table-bg);
   font-weight: 600;
 }
 
 .markdown-body tr:nth-child(even) {
-  background: #fafbfc;
+  background: var(--markdown-table-alt-bg);
 }
 
 /* Images */
@@ -383,7 +432,7 @@ button svg {
   height: 1px;
   margin: 16px 0;
   border: 0;
-  background: #d8dee4;
+  background: var(--markdown-heading-border);
 }
 
 /* Task lists */

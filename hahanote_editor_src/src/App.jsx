@@ -1,5 +1,4 @@
 import hljs from "highlight.js";
-import "highlight.js/styles/github.css";
 import { syntaxHighlighting, defaultHighlightStyle } from "@codemirror/language";
 import { useEffect, useRef, useState } from "react";
 import { EditorView, basicSetup } from "codemirror";
@@ -19,7 +18,7 @@ import { Undo2, Redo2, Save, WrapText, Languages, Moon, Sun, Eye, EyeOff } from 
 import { invoke } from '@tauri-apps/api/core'
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { stat } from "@tauri-apps/plugin-fs";
-
+import { oneDark } from "@codemirror/theme-one-dark";
 
 const args = await invoke('get_launch_args')
 console.log(args.file)
@@ -64,6 +63,7 @@ const lineBreak = "\n";
 const lineBreakDisplay = "LF";
 
 const lineWrapping = new Compartment();
+const editorTheme = new Compartment();
 
 const btnSize = 18;
 
@@ -136,6 +136,20 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+
+    console.log("theme now:", theme)
+    view.dispatch({
+      effects: editorTheme.reconfigure(
+        theme === "dark"
+          ? oneDark
+          : syntaxHighlighting(defaultHighlightStyle)
+      )
+    });
+  }, [theme]);
+
   // 初始化编辑器
   useEffect(() => {
     const view = new EditorView({
@@ -144,8 +158,7 @@ export default function App() {
         basicSetup,
         markdown(),
         lineWrapping.of(EditorView.lineWrapping),
-        syntaxHighlighting(defaultHighlightStyle),
-
+        editorTheme.of(theme === "dark" ? oneDark : syntaxHighlighting(defaultHighlightStyle)),
         EditorView.updateListener.of((update) => {
           if (contentLoaded.current && update.docChanged) {
             const text = update.state.doc.toString();
@@ -168,6 +181,22 @@ export default function App() {
       viewRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const id = "highlight-theme";
+    let link = document.getElementById(id);
+
+    if (!link) {
+      link = document.createElement("link");
+      link.id = id;
+      link.rel = "stylesheet";
+      document.head.appendChild(link);
+    }
+
+    link.href = theme === "dark"
+      ? "/highlight/github-dark.css"
+      : "/highlight/github.css";
+  }, [theme]);
 
   useEffect(() => {
     let unlisten;
