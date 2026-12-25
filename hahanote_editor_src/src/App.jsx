@@ -22,8 +22,6 @@ import { oneDark } from "@codemirror/theme-one-dark";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 
 const args = await invoke('get_launch_args')
-console.log(args.file)
-console.log(args.config)
 const argConfigPath = args.config;
 const filePath = args.file;
 const filename = filePath
@@ -84,13 +82,12 @@ export default function App() {
   
   const [content, setContent] = useState("");
   const [wordWrap, setWordWrap] = useState(config.wordWrap ?? true);
-  const [previewVisible, setPreviewVisible] = useState(
-    config.previewVisible ?? true
-  );
+  const [previewVisible, setPreviewVisible] = useState(config.previewVisible ?? true);
+  const [html, setHtml] = useState("");
 
   // 若不用ref，闭包会捕获值，导致检测不到最新值
-  const dirtyRef = useRef(false);
   const [dirty, setDirtyState] = useState(false);
+  const dirtyRef = useRef(dirty);
   function setDirty(value) {
     dirtyRef.current = value;
     setDirtyState(value);
@@ -201,7 +198,6 @@ export default function App() {
     const view = viewRef.current;
     if (!view) return;
 
-    console.log("theme now:", theme)
     view.dispatch({
       effects: editorTheme.reconfigure(
         theme === "dark"
@@ -390,14 +386,69 @@ export default function App() {
   }, [editorZoom]);
 
 
+  // 快捷键
+  useEffect(() => {
+    function handleKeyDown(e) {
+      if (!(e.ctrlKey || e.metaKey)) return;
+
+      const key = e.key.toLowerCase();
+
+      if (key === "s") {
+        // ctrl+s
+        e.preventDefault();
+        saveFile();
+      } else if (key === "z" && !e.shiftKey) { 
+        // ctrl+z
+        e.preventDefault();
+
+        if (viewRef.current) {
+          undo(viewRef.current);
+        }
+      } else if (key === "y" || (e.shiftKey && key === "z")) {
+        // ctrl+y or ctrl+shift+z
+        e.preventDefault();
+
+        if (viewRef.current) {
+          redo(viewRef.current);
+        }
+      } else if (key === "p" && e.altKey) {
+        // ctrl+alt+p, preview md
+        e.preventDefault();
+
+        togglePreview();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [dirty, previewVisible]);
+
+  // 预览 HTML 安全过滤
+  // 仅在预览打开时转换 Markdown
+  useEffect(() => {
+    if (!previewVisible) return;
+
+    const view = viewRef.current;
+    const latestContent = view
+      ? view.state.doc.toString()
+      : contentRef.current;
+
+    const result = DOMPurify.sanitize(
+      marked.parse(latestContent)
+    );
+
+    setHtml(result);
+  }, [content, previewVisible]);
+
 
   function restorePos(path) {
     const view = viewRef.current;
     if (!view || !path) return;
 
     const position = config.cursorPositions[path];
-    console.log("path", path)
-    console.log("position", position)
     if (!position) {
       view.focus();
       return;
@@ -485,7 +536,6 @@ export default function App() {
   // 保存文件
   async function saveFile(force) {
     if(!force && !dirtyRef.current) {
-      console.log("content not changed, skip save");
       return;
     }
 
@@ -495,48 +545,13 @@ export default function App() {
   }
 
 
-  // 快捷键
-  useEffect(() => {
-    function handleKeyDown(e) {
-      if (!(e.ctrlKey || e.metaKey)) return;
 
-      const key = e.key.toLowerCase();
-
-      if (key === "s") {
-        e.preventDefault();
-        saveFile();
-      }
-
-
-      if (key === "z" && !e.shiftKey) {
-        e.preventDefault();
-
-        if (viewRef.current) {
-          undo(viewRef.current);
-        }
-      }
-
-      if (key === "y" || (e.shiftKey && key === "z")) {
-        e.preventDefault();
-
-        if (viewRef.current) {
-          redo(viewRef.current);
-        }
-      }
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [dirty]);
-
-  // 预览 HTML 安全过滤
-  const html = DOMPurify.sanitize(
-    marked.parse(content)
-  );
-
+  function togglePreview() {
+    const next = !previewVisible;
+    setPreviewVisible(next);
+    config.previewVisible = next;
+    config.save();
+  }
 
 
   return (
@@ -605,12 +620,7 @@ export default function App() {
             title={t('togglePreview')}
             aria-label={t('togglePreview')}
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
-              const next = !previewVisible;
-              setPreviewVisible(next);
-              config.previewVisible = next;
-              config.save();
-            }}
+            onClick={togglePreview}
           >
             {previewVisible ? <Eye size={btnSize} /> : <EyeOff size={btnSize} />}
           </button>
