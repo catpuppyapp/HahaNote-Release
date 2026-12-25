@@ -15,7 +15,7 @@ import {
 import "./App.css";
 import { useTranslation } from 'react-i18next';
 import config from './config/config.js'
-import { Undo2, Redo2, Save, WrapText, Languages, Moon, Sun } from 'lucide-react'
+import { Undo2, Redo2, Save, WrapText, Languages, Moon, Sun, Eye, EyeOff } from 'lucide-react'
 import { invoke } from '@tauri-apps/api/core'
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { stat } from "@tauri-apps/plugin-fs";
@@ -83,7 +83,9 @@ export default function App() {
   
   const [content, setContent] = useState("");
   const [wordWrap, setWordWrap] = useState(config.wordWrap ?? true);
-  
+  const [previewVisible, setPreviewVisible] = useState(
+    config.previewVisible ?? true
+  );
 
   // 若不用ref，闭包会捕获值，导致检测不到最新值
   const dirtyRef = useRef(false);
@@ -473,6 +475,21 @@ export default function App() {
           <hr />
 
           <button
+            className={previewVisible ? "primary" : ""}
+            title={t('togglePreview')}
+            aria-label={t('togglePreview')}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              const next = !previewVisible;
+              setPreviewVisible(next);
+              config.previewVisible = next;
+              config.save();
+            }}
+          >
+            {previewVisible ? <Eye size={btnSize} /> : <EyeOff size={btnSize} />}
+          </button>
+
+          <button
             className={wordWrap ? "primary" : ""}
             title={t('softWrap')}
             aria-label={t('softWrap')}
@@ -540,7 +557,7 @@ export default function App() {
         </section>
 
         <section 
-          className="preview-pane"
+          className={`preview-pane ${previewVisible ? "" : "hidden"}`}
           ref={previewRef}
         >
           <article

@@ -5,6 +5,7 @@ class Config {
         this.previewZoom = 100
         this.wordWrap = true
         this.theme = "light"
+        this.previewVisible = false
 
         /**
          * {
