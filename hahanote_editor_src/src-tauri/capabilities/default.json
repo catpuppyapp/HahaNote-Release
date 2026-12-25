@@ -7,7 +7,14 @@
     "core:default",
     "opener:default",
     "dialog:default",
-    "fs:allow-read-text-file",
-    "fs:allow-write-text-file"
+    "fs:default",
+    "core:window:allow-destroy",
+    "fs:write-all",
+    {
+      "identifier": "fs:scope",
+      "allow": [
+        "**"
+      ]
+    }
   ]
 }

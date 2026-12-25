@@ -1,6 +1,20 @@
 class Config {
     constructor() {
         this.language = ''
+        this.editorZoom = 100
+        this.previewZoom = 100
+        this.wordWrap = true
+
+        /**
+         * {
+            cursorPositions: {
+              "D:/Notes/test.md": {
+                anchor: 120,
+                head: 120
+              }
+            }
+         */
+        this.cursorPositions = {}
     }
 
     // 读取配置

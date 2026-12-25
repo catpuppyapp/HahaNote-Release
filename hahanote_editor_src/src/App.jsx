@@ -3,8 +3,9 @@ import "highlight.js/styles/github.css";
 import { syntaxHighlighting, defaultHighlightStyle } from "@codemirror/language";
 import { useEffect, useRef, useState } from "react";
 import { EditorView, basicSetup } from "codemirror";
+import { Compartment } from "@codemirror/state";
 import { markdown } from "@codemirror/lang-markdown";
-import { undo, redo } from "@codemirror/commands";
+import { undo, redo, undoDepth, redoDepth} from "@codemirror/commands";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
 import {
@@ -14,12 +15,19 @@ import {
 import "./App.css";
 import { useTranslation } from 'react-i18next';
 import config from './config/config.js'
-import { Undo2, Redo2, Save } from 'lucide-react'
+import { Undo2, Redo2, Save, WrapText } from 'lucide-react'
 import { invoke } from '@tauri-apps/api/core'
+import { getCurrentWindow } from "@tauri-apps/api/window";
+
 
 const args = await invoke('get_launch_args')
 console.log(args.file)
 console.log(args.config)
+const argConfigPath = args.config;
+const filePath = args.file;
+const filename = filePath
+  ? filePath.split(/[\\/]/).pop()
+  : "new.md";
 
 marked.setOptions({
   breaks: true,
@@ -51,8 +59,17 @@ renderer.code = ({ text, lang }) => {
 
 marked.use({ renderer });
 
+const lineBreak = "\n";
+const lineBreakDisplay = "LF";
+
+const lineWrapping = new Compartment();
+
+const btnSize = 18;
+
 export default function App() {
   const { t, i18n } = useTranslation();
+  const [editorZoom, setEditorZoom] = useState(config.editorZoom ?? 100);
+  const [previewZoom, setPreviewZoom] = useState(config.previewZoom ?? 100);
 
   const changeLanguage = (lang) => {
     i18n.changeLanguage(lang)
@@ -67,14 +84,30 @@ export default function App() {
   const editorRef = useRef(null);
   const viewRef = useRef(null);
   const contentRef = useRef("");
+  const previewRef = useRef(null);
+  const contentLoaded = useRef(false);
 
   const [content, setContent] = useState("");
 
-  const [filePath, setFilePath] = useState(null);
   const [dirty, setDirty] = useState(false);
+  const [wordWrap, setWordWrap] = useState(config.wordWrap ?? true);
 
-  let lineBreak = "\n";
-  let lineBreakDisplay = "LF";
+  // 关闭文件时保存最后编辑位置
+  useEffect(() => {
+    let unlisten;
+
+    getCurrentWindow().onCloseRequested((event) => {
+      savePos();
+      // 阻止关闭窗口
+      // event.preventDefault();
+    }).then((fn) => {
+      unlisten = fn;
+    });
+
+    return () => {
+      unlisten?.();
+    };
+  }, []);
 
   // 初始化编辑器
   useEffect(() => {
@@ -83,11 +116,11 @@ export default function App() {
       extensions: [
         basicSetup,
         markdown(),
-
+        lineWrapping.of(EditorView.lineWrapping),
         syntaxHighlighting(defaultHighlightStyle),
 
         EditorView.updateListener.of((update) => {
-          if (update.docChanged) {
+          if (contentLoaded.current && update.docChanged) {
             const text = update.state.doc.toString();
 
             contentRef.current = text;
@@ -101,11 +134,136 @@ export default function App() {
 
     viewRef.current = view;
 
+    loadFile();
+
     return () => {
       view.destroy();
       viewRef.current = null;
     };
   }, []);
+
+
+
+  async function loadFile() {
+    if (!filePath || !viewRef.current) return;
+    contentLoaded.current = false;
+    try {
+      const text = await readTextFile(filePath);
+      setEditorContent(text);
+      restorePos(filePath);
+      contentLoaded.current = true;
+    } catch (error) {
+      console.error("Failed to load file:", error);
+    }
+  }
+
+
+
+  useEffect(() => {
+    const element = previewRef.current;
+    if (!element) return;
+
+    const handleWheel = (e) => {
+      if (e.ctrlKey) {
+        e.preventDefault();
+        handleZoom("preview", e.deltaY);
+      }
+    };
+
+    element.addEventListener("wheel", handleWheel, { passive: false });
+
+    return () => {
+      element.removeEventListener("wheel", handleWheel);
+    };
+  }, [previewZoom]);
+
+
+  useEffect(() => {
+    const element = editorRef.current;
+    if (!element) return;
+
+    const handleWheel = (e) => {
+      if (e.ctrlKey) {
+        e.preventDefault();
+        handleZoom("editor", e.deltaY);
+      }
+    };
+
+    element.addEventListener("wheel", handleWheel, { passive: false });
+
+    return () => {
+      element.removeEventListener("wheel", handleWheel);
+    };
+  }, [editorZoom]);
+
+
+
+  function restorePos(path) {
+    const view = viewRef.current;
+    if (!view || !path) return;
+
+    const position = config.cursorPositions[path];
+    console.log("path", path)
+    console.log("position", position)
+    if (!position) {
+      view.focus();
+      return;
+    }
+
+    const max = view.state.doc.length;
+    const anchor = Math.min(position.anchor, max);
+    const head = Math.min(position.head, max);
+
+    view.dispatch({
+      selection: EditorSelection.range(anchor, head)
+    });
+
+    requestAnimationFrame(() => {
+      view.scrollDOM.scrollTop = position.scrollTop ?? 0;
+      view.scrollDOM.scrollLeft = position.scrollLeft ?? 0;
+      view.focus();
+    });
+  }
+
+  function savePos() {
+    console.log("调用了savePos");
+    const view = viewRef.current;
+    if (!view || !filePath) return;
+
+    const selection = view.state.selection.main;
+
+    config.cursorPositions[filePath] = {
+      anchor: selection.anchor,
+      head: selection.head,
+      scrollTop: view.scrollDOM.scrollTop,
+      scrollLeft: view.scrollDOM.scrollLeft
+    };
+
+    config.save();
+  }
+
+  function handleZoom(type, delta) {
+    const setter = type === "editor" ? setEditorZoom : setPreviewZoom;
+    const key = type === "editor" ? "editorZoom" : "previewZoom";
+    const current = type === "editor" ? editorZoom : previewZoom;
+
+    const next = Math.min(200, Math.max(50, current + (delta < 0 ? 5 : -5)));
+
+    if (next === current) return;
+
+    setter(next);
+    config[key] = next;
+    // TODO 需要防抖保存，延迟1秒后再保存
+    config.save();
+  }
+
+  function toggleLineWrapping(enabled) {
+    viewRef.current.dispatch({
+      effects: lineWrapping.reconfigure(
+        enabled ? EditorView.lineWrapping : []
+      )
+    });
+  }
 
   // 更新编辑器内容
   function setEditorContent(text) {
@@ -129,10 +287,9 @@ export default function App() {
 
   // 保存文件
   async function saveFile() {
-    const filePath = file;
+    console.log(contentRef.current);
     await writeTextFile(filePath, contentRef.current);
 
-    setFilePath(filePath);
     setDirty(false);
   }
 
@@ -172,26 +329,25 @@ export default function App() {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [filePath, dirty]);
+  }, [dirty]);
 
   // 预览 HTML 安全过滤
   const html = DOMPurify.sanitize(
     marked.parse(content)
   );
 
-  const filename = filePath
-    ? filePath.split(/[\\/]/).pop()
-    : "new.md";
+
 
   return (
     <div className="app">
       <header className="toolbar">
         <div className="brand">
-          <span className="brand-name">Markdown</span>
-
           <span className="filename">
             {filename}
             {dirty ? " *" : ""}
+          </span>
+          <span className="filepath">
+            {filePath}
           </span>
         </div>
 
@@ -207,34 +363,51 @@ export default function App() {
           <hr />
 
           <button
+            className={wordWrap ? "primary" : ""}
+            title={t('softWrap')}
+            aria-label={t('softWrap')}
+            onClick={() => {
+              const next = !wordWrap;
+              setWordWrap(next);
+              toggleLineWrapping(next);
+              config.wordWrap = next;
+              config.save();
+            }}
+          >
+            <WrapText size={btnSize} />
+          </button>
+
+          <button
             title={t('undo')}
             aria-label={t('undo')}
+            disabled={!viewRef.current || undoDepth(viewRef.current.state) === 0}
             onClick={() =>
               viewRef.current &&
               undo(viewRef.current)
             }
           >
-            <Undo2 size={18} />
+            <Undo2 size={btnSize} />
           </button>
 
           <button
             title={t('redo')}
             aria-label={t('redo')}
+            disabled={!viewRef.current || redoDepth(viewRef.current.state) === 0}
             onClick={() =>
               viewRef.current &&
               redo(viewRef.current)
             }
           >
-            <Redo2 size={18} />
+            <Redo2 size={btnSize} />
           </button>
   
           <button
-            className="primary"
             title={t('save')}
             aria-label={t('save')}
+            disabled={!dirty}
             onClick={saveFile}
           >
-            <Save size={18} />
+            <Save size={btnSize} />
           </button>
 
         </div>
@@ -245,12 +418,20 @@ export default function App() {
           <div
             className="editor-container"
             ref={editorRef}
+            style={{
+              "--editor-zoom": `${editorZoom}%`,
+              "--editor-font-size": `${14 * editorZoom / 100}px`
+            }}
           />
         </section>
 
-        <section className="preview-pane">
+        <section 
+          className="preview-pane"
+          ref={previewRef}
+        >
           <article
             className="markdown-body"
+            style={{ fontSize: `${16 * previewZoom / 100}px` }}
             dangerouslySetInnerHTML={{
               __html: html,
             }}

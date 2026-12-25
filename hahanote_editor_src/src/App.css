@@ -43,16 +43,10 @@ button {
 
 .brand {
   display: flex;
-  align-items: center;
-  gap: 16px;
+  flex-direction: column;
 }
 
-.brand-name {
-  font-weight: 600;
-  font-size: 14px;
-}
-
-.filename {
+.filepath {
   font-size: 12px;
   color: #888;
 }
@@ -121,7 +115,7 @@ button {
 
 .editor-container .cm-editor {
   height: 100%;
-  font-size: 14px;
+  font-size: var(--editor-font-size, 14px);
 }
 
 .editor-container .cm-scroller {
