@@ -58,8 +58,6 @@ renderer.code = ({ text, lang }) => {
 
 marked.use({ renderer });
 
-const lineBreak = "\n";
-const lineBreakDisplay = "LF";
 
 const lineWrapping = new Compartment();
 const editorTheme = new Compartment();
@@ -79,7 +77,8 @@ export default function App() {
   const previewRef = useRef(null);
   const contentLoaded = useRef(false);
   const fileInfoRef = useRef(null);
-  
+  const configSaveTimer = useRef(null);
+
   const [content, setContent] = useState("");
   const [wordWrap, setWordWrap] = useState(config.wordWrap ?? true);
   const [previewVisible, setPreviewVisible] = useState(config.previewVisible ?? true);
@@ -93,7 +92,31 @@ export default function App() {
     setDirtyState(value);
   }
 
-  const configSaveTimer = useRef(null);
+  const [lineBreak, setLineBreakState] = useState("LF");
+  const [showLineBreakMenu, setShowLineBreakMenu] = useState(false);
+  const lineBreakRef = useRef(lineBreak);
+  
+  function setLineBreak(value) {
+    lineBreakRef.current = value;
+    setLineBreakState(value);
+  }
+
+  function detectLineBreak(text) {
+    const match = text.match(/\r\n|\n|\r/);
+    // 除非精确匹配到\r\n，否则默认lf
+    return match?.[0] === "\r\n" ? "CRLF" : "LF";
+  }
+
+  function changeLineBreak(value) {
+    if (value === lineBreak) {
+      setShowLineBreakMenu(false);
+      return;
+    }
+
+    setLineBreak(value);
+    setDirty(true);
+    setShowLineBreakMenu(false);
+  }
 
   async function changeTheme(value) {
     setTheme(value);
@@ -218,6 +241,8 @@ export default function App() {
 
         if (cancelled) return;
 
+        setLineBreak(detectLineBreak(content));
+
         contentRef.current = content;
         setContent(content);
 
@@ -332,6 +357,7 @@ export default function App() {
     contentLoaded.current = false;
     try {
       const text = await readTextFile(filePath);
+      setLineBreak(detectLineBreak(text));
       setEditorContent(text);
       restorePos(filePath);
       contentLoaded.current = true;
@@ -539,7 +565,10 @@ export default function App() {
       return;
     }
 
-    await writeTextFile(filePath, contentRef.current);
+    const separator = lineBreakRef.current === "CRLF" ? "\r\n" : "\n";
+    const text = contentRef.current.replace(/\r\n|\r|\n/g, separator);
+    await writeTextFile(filePath, text);
+
     savePos(filePath);
     setDirty(false);
   }
@@ -707,8 +736,38 @@ export default function App() {
       </main>
 
       <footer className="statusbar">
+        {/* 这个span是为了占位，方便左右水平布局 */}
         <span></span>
-        <span>{lineBreakDisplay}</span>
+
+        <div className="language-container">
+          <span
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setShowLineBreakMenu(!showLineBreakMenu)}
+            style={{ cursor: "pointer" }}
+          >
+            {lineBreak}
+          </span>
+
+          {showLineBreakMenu && (
+            <div className="language-menu line-break-menu">
+              <button
+                className={lineBreak === "LF" ? "active" : ""}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => changeLineBreak("LF")}
+              >
+                LF
+              </button>
+
+              <button
+                className={lineBreak === "CRLF" ? "active" : ""}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => changeLineBreak("CRLF")}
+              >
+                CRLF
+              </button>
+            </div>
+          )}
+        </div>
       </footer>
     </div>
   );

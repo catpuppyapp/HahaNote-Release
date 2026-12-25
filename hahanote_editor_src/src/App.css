@@ -455,3 +455,9 @@ button svg {
   cursor: not-allowed;
   pointer-events: none;
 }
+
+.line-break-menu {
+  top: auto;
+  bottom: calc(100% + 4px);
+  right: 0;
+}
