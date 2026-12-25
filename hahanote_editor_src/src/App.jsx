@@ -679,7 +679,7 @@ export default function App() {
     try {
       // External links
       // 和 tauri.conf.json 中的 plugins.shell.open 正则应该匹配
-      if (/^((mailto:\w+)|(tel:\w+)|(https?:\/\/\w+)|(\/.*)|([A-Za-z]:\\.*))$/i.test(href)) {
+      if (/^(https?:|mailto:|tel:)/i.test(href)) {
         await open(href);
         return;
       }

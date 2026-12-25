@@ -1,5 +1,4 @@
 use clap::Parser;
-use tauri::Manager;
 
 #[derive(Parser, Debug, Clone, serde::Serialize)]
 pub struct Args {

@@ -29,7 +29,7 @@
   },
   "plugins": {
     "shell": {
-      "open": "^((mailto:\\w+)|(tel:\\w+)|(https?://\\w+)|(/.*)|([A-Za-z]:\\\\.*))$"
+      "open": "^(https?://.*|mailto:.*|tel:.*|/.*|[A-Za-z]:\\\\.*)$"
     }
   },
   "bundle": {
