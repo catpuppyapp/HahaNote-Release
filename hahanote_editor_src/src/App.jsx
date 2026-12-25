@@ -18,6 +18,7 @@ import config from './config/config.js'
 import { Undo2, Redo2, Save, WrapText, Languages, Moon, Sun } from 'lucide-react'
 import { invoke } from '@tauri-apps/api/core'
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { stat } from "@tauri-apps/plugin-fs";
 
 
 const args = await invoke('get_launch_args')
@@ -73,6 +74,18 @@ export default function App() {
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
   const [theme, setTheme] = useState(config.theme ?? "light");
 
+  const editorRef = useRef(null);
+  const viewRef = useRef(null);
+  const contentRef = useRef("");
+  const previewRef = useRef(null);
+  const contentLoaded = useRef(false);
+  const fileInfoRef = useRef(null);
+
+  const [content, setContent] = useState("");
+  const [dirty, setDirty] = useState(false);
+  const [wordWrap, setWordWrap] = useState(config.wordWrap ?? true);
+
+
   async function changeTheme(value) {
     setTheme(value);
     await getCurrentWindow().setTheme(value);
@@ -91,16 +104,6 @@ export default function App() {
     config.save()
   };
 
-  const editorRef = useRef(null);
-  const viewRef = useRef(null);
-  const contentRef = useRef("");
-  const previewRef = useRef(null);
-  const contentLoaded = useRef(false);
-
-  const [content, setContent] = useState("");
-
-  const [dirty, setDirty] = useState(false);
-  const [wordWrap, setWordWrap] = useState(config.wordWrap ?? true);
 
   useEffect(() => {
     getCurrentWindow().setTheme(theme);
@@ -157,7 +160,44 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    let unlisten;
 
+    getCurrentWindow()
+      .onFocusChanged(async ({ payload: focused }) => {
+        if (!focused || !filePath) return;
+
+        try {
+          const info = await stat(filePath);
+
+          const currentInfo = {
+            mtime: info.mtime?.getTime(),
+            size: info.size,
+          };
+
+          const previousInfo = fileInfoRef.current;
+
+          if (
+            previousInfo &&
+            (
+              currentInfo.mtime !== previousInfo.mtime ||
+              currentInfo.size !== previousInfo.size
+            )
+          ) {
+            await loadFile();
+          }
+        } catch (error) {
+          console.error("Failed to check file info:", error);
+        }
+      })
+      .then((fn) => {
+        unlisten = fn;
+      });
+
+    return () => {
+      unlisten?.();
+    };
+  }, []);
 
   async function loadFile() {
     if (!filePath || !viewRef.current) return;
@@ -167,6 +207,12 @@ export default function App() {
       setEditorContent(text);
       restorePos(filePath);
       contentLoaded.current = true;
+
+      const info = await stat(filePath);
+      fileInfoRef.current = {
+        mtime: info.mtime?.getTime(),
+        size: info.size,
+      };
     } catch (error) {
       console.error("Failed to load file:", error);
     }

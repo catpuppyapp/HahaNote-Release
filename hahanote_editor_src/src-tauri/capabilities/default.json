@@ -7,10 +7,11 @@
     "core:default",
     "opener:default",
     "dialog:default",
-    "fs:default",
     "core:window:allow-destroy",
-    "fs:write-all",
     "core:window:allow-set-theme",
+    "fs:default",
+    "fs:write-all",
+    "fs:allow-stat",
     {
       "identifier": "fs:scope",
       "allow": [
