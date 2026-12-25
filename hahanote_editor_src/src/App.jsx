@@ -22,6 +22,7 @@ import { oneDark } from "@codemirror/theme-one-dark";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { open } from "@tauri-apps/plugin-shell";
 import { dirname, resolve } from "@tauri-apps/api/path";
+import { convertFileSrc } from "@tauri-apps/api/core";
 
 
 const args = await invoke('get_launch_args')
@@ -276,6 +277,14 @@ export default function App() {
         viewRef.current = view;
         contentLoaded.current = true;
         setDirty(false);
+
+        // focus editor
+        // requestAnimationFrame() 的作用是：
+        // 请求浏览器在下一次屏幕绘制之前执行指定的函数，
+        // 不保证 DOM 已经完成绘制，只是安排在下一次绘制之前执行。
+        requestAnimationFrame(() => {
+          view.focus();
+        });
       } catch (error) {
         console.error("Failed to initialize editor:", error);
       }
@@ -460,16 +469,64 @@ export default function App() {
   useEffect(() => {
     if (!previewVisible) return;
 
-    const view = viewRef.current;
-    const latestContent = view
-      ? view.state.doc.toString()
-      : contentRef.current;
+    let cancelled = false;
 
-    const result = DOMPurify.sanitize(
-      marked.parse(latestContent)
-    );
+    async function renderMarkdown() {
+      const view = viewRef.current;
 
-    setHtml(result);
+      const latestContent = view
+        ? view.state.doc.toString()
+        : contentRef.current;
+
+      const result = DOMPurify.sanitize(
+        marked.parse(latestContent)
+      );
+
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(result, "text/html");
+
+      if (filePath) {
+        const baseDir = await dirname(filePath);
+
+        const images = Array.from(doc.querySelectorAll("img"));
+
+        await Promise.all(
+          images.map(async (img) => {
+            const src = img.getAttribute("src");
+
+            if (
+              !src ||
+              /^(https?:|data:|blob:|file:)/i.test(src) ||
+              src.startsWith("//") ||
+              src.startsWith("#")
+            ) {
+              return;
+            }
+
+            const imagePath = await resolve(baseDir, src);
+
+            // 保存本地原始路径，供点击图片时调用系统程序
+            img.dataset.localPath = imagePath;
+
+            // 转换成 Tauri Asset Protocol URL，用于 WebView 显示图片
+            const normalizedPath = imagePath.replace(/\\/g, "/");
+            img.src = convertFileSrc(normalizedPath);
+          })
+        );
+      }
+
+      if (!cancelled) {
+        setHtml(doc.body.innerHTML);
+      }
+    }
+
+    renderMarkdown().catch((error) => {
+      console.error("Failed to render Markdown:", error);
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [content, previewVisible]);
 
 
@@ -584,8 +641,27 @@ export default function App() {
     config.previewVisible = next;
     config.save();
   }
-
   async function handlePreviewClick(e) {
+    // 点击图片，使用系统默认关联程序打开
+    const img = e.target.closest("img");
+
+    if (img && previewRef.current?.contains(img)) {
+      const localPath = img.dataset.localPath;
+
+      if (!localPath) return;
+
+      e.preventDefault();
+
+      try {
+        await open(localPath);
+      } catch (error) {
+        console.error("Failed to open image:", error);
+      }
+
+      return;
+    }
+
+    // 原有超链接处理
     const anchor = e.target.closest("a");
 
     if (!anchor || !previewRef.current?.contains(anchor)) return;
@@ -599,7 +675,6 @@ export default function App() {
 
     e.preventDefault();
 
-    console.log("targetPath:", href)
 
     try {
       // External links
