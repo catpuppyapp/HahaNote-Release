@@ -19,6 +19,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { stat } from "@tauri-apps/plugin-fs";
 import { oneDark } from "@codemirror/theme-one-dark";
+import { LogicalSize } from "@tauri-apps/api/dpi";
 
 const args = await invoke('get_launch_args')
 console.log(args.file)
@@ -95,6 +96,8 @@ export default function App() {
     setDirtyState(value);
   }
 
+  const configSaveTimer = useRef(null);
+
   async function changeTheme(value) {
     setTheme(value);
     await getCurrentWindow().setTheme(value);
@@ -118,6 +121,64 @@ export default function App() {
     getCurrentWindow().setTheme(theme);
     document.documentElement.setAttribute("app-theme", theme);
   }, []);
+
+  useEffect(() => {
+    const restoreWindow = async () => {
+      const win = getCurrentWindow();
+
+      if (config.width && config.height) {
+        await win.setSize(
+          new LogicalSize(config.width, config.height)
+        );
+      }
+
+      if (config.maximized) {
+        await win.maximize();
+      }
+    };
+
+    restoreWindow();
+  }, []);
+
+
+  useEffect(() => {
+    const win = getCurrentWindow();
+    let unlisten;
+    let timer;
+
+    const init = async () => {
+      unlisten = await win.onResized(async ({ payload }) => {
+        const maximized = await win.isMaximized();
+
+        if (maximized) {
+          config.maximized = true;
+          config.save();
+          return;
+        }
+
+        config.maximized = false;
+
+        clearTimeout(timer);
+
+        timer = setTimeout(async () => {
+          const scaleFactor = await win.scaleFactor();
+          const size = payload.toLogical(scaleFactor);
+
+          config.width = size.width;
+          config.height = size.height;
+          config.save();
+        }, 300);
+      });
+    };
+
+    init();
+
+    return () => {
+      clearTimeout(timer);
+      unlisten?.();
+    };
+  }, []);
+
 
   // 关闭文件时保存最后编辑位置
   useEffect(() => {
@@ -264,6 +325,12 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    return () => {
+      clearTimeout(configSaveTimer.current);
+    };
+  }, []);
+
   async function loadFile() {
     if (!filePath || !viewRef.current) return;
     contentLoaded.current = false;
@@ -378,8 +445,13 @@ export default function App() {
 
     setter(next);
     config[key] = next;
-    // TODO 需要防抖保存，延迟1秒后再保存
-    config.save();
+
+    clearTimeout(configSaveTimer.current);
+
+    configSaveTimer.current = setTimeout(() => {
+      config.save();
+      configSaveTimer.current = null;
+    }, 1000);
   }
 
   function toggleLineWrapping(enabled) {

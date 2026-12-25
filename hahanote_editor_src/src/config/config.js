@@ -6,7 +6,10 @@ class Config {
         this.wordWrap = true
         this.theme = "light"
         this.previewVisible = false
-
+        // window
+        this.width = 1280;
+        this.height = 720;
+        this.maximized = false;
         /**
          * {
             cursorPositions: {
