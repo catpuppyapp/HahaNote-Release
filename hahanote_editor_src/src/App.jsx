@@ -80,11 +80,18 @@ export default function App() {
   const previewRef = useRef(null);
   const contentLoaded = useRef(false);
   const fileInfoRef = useRef(null);
-
+  
   const [content, setContent] = useState("");
-  const [dirty, setDirty] = useState(false);
   const [wordWrap, setWordWrap] = useState(config.wordWrap ?? true);
+  
 
+  // 若不用ref，闭包会捕获值，导致检测不到最新值
+  const dirtyRef = useRef(false);
+  const [dirty, setDirtyState] = useState(false);
+  function setDirty(value) {
+    dirtyRef.current = value;
+    setDirtyState(value);
+  }
 
   async function changeTheme(value) {
     setTheme(value);
@@ -165,26 +172,28 @@ export default function App() {
 
     getCurrentWindow()
       .onFocusChanged(async ({ payload: focused }) => {
-        if (!focused || !filePath) return;
-
         try {
-          const info = await stat(filePath);
+          if (focused) { // focused, check reload if needed
+            const info = await stat(filePath);
 
-          const currentInfo = {
-            mtime: info.mtime?.getTime(),
-            size: info.size,
-          };
+            const currentInfo = {
+              mtime: info.mtime?.getTime(),
+              size: info.size,
+            };
 
-          const previousInfo = fileInfoRef.current;
+            const previousInfo = fileInfoRef.current;
 
-          if (
-            previousInfo &&
-            (
-              currentInfo.mtime !== previousInfo.mtime ||
-              currentInfo.size !== previousInfo.size
-            )
-          ) {
-            await loadFile();
+            if (
+              previousInfo &&
+              (
+                currentInfo.mtime !== previousInfo.mtime ||
+                currentInfo.size !== previousInfo.size
+              )
+            ) {
+              await loadFile();
+            }
+          }else {  //lost focus, save if dirty
+            saveFile();
           }
         } catch (error) {
           console.error("Failed to check file info:", error);
@@ -346,8 +355,12 @@ export default function App() {
   }
 
   // 保存文件
-  async function saveFile() {
-    console.log(contentRef.current);
+  async function saveFile(force) {
+    if(!force && !dirtyRef.current) {
+      console.log("content not changed, skip save");
+      return;
+    }
+
     await writeTextFile(filePath, contentRef.current);
     savePos(filePath);
     setDirty(false);
