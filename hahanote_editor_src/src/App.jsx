@@ -23,14 +23,17 @@ import { LogicalSize } from "@tauri-apps/api/dpi";
 import { open } from "@tauri-apps/plugin-shell";
 import { dirname, resolve } from "@tauri-apps/api/path";
 import { convertFileSrc } from "@tauri-apps/api/core";
+import { detectLanguage } from "./i18n.js";
 
 
 const args = await invoke('get_launch_args')
 const argConfigPath = args.config;
-const filePath = args.file;
+const filePath = await resolve(args.file);
 const filename = filePath
   ? filePath.split(/[\\/]/).pop()
   : "new.md";
+
+const shortcutKeyPreviewVisible = "Ctrl+Alt+P"
 
 marked.setOptions({
   breaks: true,
@@ -131,13 +134,10 @@ export default function App() {
   }
 
   const changeLanguage = (lang) => {
-    i18n.changeLanguage(lang)
+    i18n.changeLanguage(lang || detectLanguage());
 
-    // 修改
-    config.language = lang
-
-    // 保存
-    config.save()
+    config.language = lang;
+    config.save();
   };
 
 
@@ -204,14 +204,26 @@ export default function App() {
   }, []);
 
 
-  // 关闭文件时保存最后编辑位置
+  // 关闭窗口时保存文件
   useEffect(() => {
     let unlisten;
 
-    getCurrentWindow().onCloseRequested((event) => {
-      savePos();
-      // 阻止关闭窗口
-      // event.preventDefault();
+    getCurrentWindow().onCloseRequested(async (event) => {
+      if (dirtyRef.current) {
+        // dirty, needs save
+
+        // 阻止本次关闭
+        event.preventDefault();
+
+        try {
+          await saveFile();
+
+          // call close again
+          await getCurrentWindow().close();
+        } catch (error) {
+          console.error("Failed to save file when closing window:", error);
+        }
+      }
     }).then((fn) => {
       unlisten = fn;
     });
@@ -241,14 +253,9 @@ export default function App() {
 
     const initEditor = async () => {
       try {
-        const content = await readTextFile(filePath);
+        await loadFile();
 
         if (cancelled) return;
-
-        setLineBreak(detectLineBreak(content));
-
-        contentRef.current = content;
-        setContent(content);
 
         view = new EditorView({
           doc: contentRef.current,
@@ -275,15 +282,13 @@ export default function App() {
         });
 
         viewRef.current = view;
-        contentLoaded.current = true;
-        setDirty(false);
-
         // focus editor
         // requestAnimationFrame() 的作用是：
         // 请求浏览器在下一次屏幕绘制之前执行指定的函数，
         // 不保证 DOM 已经完成绘制，只是安排在下一次绘制之前执行。
         requestAnimationFrame(() => {
           view.focus();
+          restorePos();
         });
       } catch (error) {
         console.error("Failed to initialize editor:", error);
@@ -365,20 +370,23 @@ export default function App() {
   }, []);
 
   async function loadFile() {
-    if (!filePath || !viewRef.current) return;
+    if (!filePath) return;
+
     contentLoaded.current = false;
     try {
       const text = await readTextFile(filePath);
       setLineBreak(detectLineBreak(text));
+
       setEditorContent(text);
-      restorePos(filePath);
-      contentLoaded.current = true;
+      restorePos();
 
       const info = await stat(filePath);
       fileInfoRef.current = {
         mtime: info.mtime?.getTime(),
         size: info.size,
       };
+
+      contentLoaded.current = true;
     } catch (error) {
       console.error("Failed to load file:", error);
     }
@@ -530,7 +538,8 @@ export default function App() {
   }, [content, previewVisible]);
 
 
-  function restorePos(path) {
+  function restorePos() {
+    const path = filePath;
     const view = viewRef.current;
     if (!view || !path) return;
 
@@ -620,7 +629,7 @@ export default function App() {
   }
 
   // 保存文件
-  async function saveFile(force) {
+  async function saveFile(force = false) {
     if(!force && !dirtyRef.current) {
       return;
     }
@@ -646,14 +655,14 @@ export default function App() {
     const img = e.target.closest("img");
 
     if (img && previewRef.current?.contains(img)) {
-      const localPath = img.dataset.localPath;
+      const path = img.dataset.localPath ?? img.src;
 
-      if (!localPath) return;
+      if (!path) return;
 
       e.preventDefault();
 
       try {
-        await open(localPath);
+        await open(path);
       } catch (error) {
         console.error("Failed to open image:", error);
       }
@@ -741,7 +750,18 @@ export default function App() {
             {showLanguageMenu && (
               <div className="language-menu">
                 <button
-                  className={i18n.language === "en-US" ? "active" : ""}
+                  className={config.language === "" ? "active" : ""}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    changeLanguage("");
+                    setShowLanguageMenu(false);
+                  }}
+                >
+                  {t('auto')}
+                </button>
+
+                <button
+                  className={config.language === "en-US" ? "active" : ""}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
                     changeLanguage("en-US");
@@ -751,7 +771,7 @@ export default function App() {
                   {t('langEnglish')}
                 </button>
                 <button
-                  className={i18n.language === "zh-CN" ? "active" : ""}
+                  className={config.language === "zh-CN" ? "active" : ""}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
                     changeLanguage("zh-CN");
@@ -777,8 +797,8 @@ export default function App() {
 
           <button
             className={previewVisible ? "primary" : ""}
-            title={t('togglePreview')}
-            aria-label={t('togglePreview')}
+            title={`${t('togglePreview')} (${shortcutKeyPreviewVisible})`}
+            aria-label={`${t('togglePreview')} (${shortcutKeyPreviewVisible})`}
             onMouseDown={(e) => e.preventDefault()}
             onClick={togglePreview}
           >

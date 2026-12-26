@@ -11,6 +11,7 @@
     "core:window:allow-set-theme",
     "core:window:allow-set-size",
     "core:window:allow-maximize",
+    "core:window:allow-close",
     "shell:allow-open",
     "fs:default",
     "fs:write-all",

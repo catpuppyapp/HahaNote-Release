@@ -7,5 +7,6 @@
     "langEnglish": "English",
     "softWrap": "软换行",
     "theme": "主题",
-    "togglePreview": "显示/隐藏预览"
+    "togglePreview": "显示/隐藏预览",
+    "auto": "自动"
 }
