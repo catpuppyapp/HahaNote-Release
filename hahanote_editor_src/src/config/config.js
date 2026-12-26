@@ -46,6 +46,11 @@ class Config {
     }
 }
 
+
+export const configPath = {
+    value: ''
+}
+
 // 全局配置实例
 const config = new Config().load()
 

@@ -7,15 +7,12 @@ import { markdown } from "@codemirror/lang-markdown";
 import { undo, redo, undoDepth, redoDepth} from "@codemirror/commands";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
-import {
-  readTextFile,
-  writeTextFile,
-} from "@tauri-apps/plugin-fs";
+import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import "./App.css";
 import { useTranslation } from 'react-i18next';
-import config from './config/config.js'
-import { Undo2, Redo2, Save, WrapText, Languages, Moon, Sun, Eye, EyeOff, RefreshCw } from 'lucide-react'
-import { invoke } from '@tauri-apps/api/core'
+import config, { configPath } from './config/config.js';
+import { Undo2, Redo2, Save, WrapText, Languages, Moon, Sun, Eye, EyeOff, RefreshCw } from 'lucide-react';
+import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { stat } from "@tauri-apps/plugin-fs";
 import { oneDark } from "@codemirror/theme-one-dark";
@@ -28,6 +25,7 @@ import { supportedLanguagesAndAuto, detectLanguage } from "./i18n.js";
 
 const args = await invoke('get_launch_args')
 const argConfigPath = args.config;
+configPath.value = argConfigPath;
 const filePath = await resolve(args.file);
 const filename = filePath
   ? filePath.split(/[\\/]/).pop()
