@@ -6,6 +6,8 @@ import 'package:hahanote_app/i18n/strings.g.dart';
 import 'package:hahanote_app/native_util/common.dart' show appNativeMethodChannel;
 import 'package:hahanote_app/util/util.dart';
 
+import '../util/fs.dart';
+
 const mimeTextPlain = "text/plain";
 
 
@@ -88,6 +90,19 @@ class NativeOpenFile {
     }
 
     await runCmd([packageName, path]);
+  }
+
+
+  static Future<void> openFileOnPcWithBundledEditor({
+    required String path,
+    required String callerTag,
+    required void Function(String) showMsgLong,
+  }) async {
+    if(!isPcPlatform()) {
+      throw AppException("platform is not pc");
+    }
+
+    await runCmd([Fs.getBundledEditorExePath(), "--file", path, "--config", await Fs.getEditorConfigPath()]);
   }
 
 }

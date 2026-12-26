@@ -389,6 +389,10 @@ abstract class Fs {
     return await _getAppDataDirPathInApplicationDocumentsDir();
   }
 
+  static Future<String> getEditorConfigPath() async {
+    return p.join(await getAppDataDirPath(), "editor", "editor_config.json");
+  }
+
   // 之前实现迁移app配置目录创建的方法(从document迁移到support dir)，
   // 后来因为不能和github下载的程序完全共享配置目录而放弃迁移，此方法也弃用了，
   // 仅保留方法名和迁移逻辑（逻辑在app_version_migrator._migrateAnyVersionTo21）
@@ -479,6 +483,10 @@ abstract class Fs {
   static String getExePath() {
     // Platform.resolvedExecutable 返回的是exe文件的完整路径，所以需要取父目录
     return File(Platform.resolvedExecutable).parent.absolute.path;
+  }
+
+  static String getBundledEditorExePath() {
+    return p.join(getExePath(), "tools", "hahanote_editor");
   }
 
   static const lineBreakCRByte = 0x0D;  // \r in utf8 (and ascii, utf8是ascii的超集，所以兼容)，十进制的13

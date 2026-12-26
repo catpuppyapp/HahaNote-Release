@@ -286,20 +286,24 @@ Future<bool> openWithInternalEditor(
 
   if(!context.mounted) return false;
 
-  final editorChangedFile = await Navigator.pushNamed(
-    context,
-    Cons.routeEditorOpen,
-    arguments: {"path": path},
-  );
+  await NativeOpenFile.openFileOnPcWithBundledEditor(path: path, showMsgLong: showMsgLong, callerTag: callerTag);
 
-  // 若editor无返回值，当作改变了文件，返回true，触发recent files页面刷新
-  if(editorChangedFile == null) {
-    return true;
-  }
-
-  if(editorChangedFile is bool) {
-    return editorChangedFile;
-  }
+  // BEGIN: internal editor
+  // final editorChangedFile = await Navigator.pushNamed(
+  //   context,
+  //   Cons.routeEditorOpen,
+  //   arguments: {"path": path},
+  // );
+  //
+  // // 若editor无返回值，当作改变了文件，返回true，触发recent files页面刷新
+  // if(editorChangedFile == null) {
+  //   return true;
+  // }
+  //
+  // if(editorChangedFile is bool) {
+  //   return editorChangedFile;
+  // }
+  // END: internal editor
 
   return true;
 }
