@@ -1,6 +1,6 @@
 import { readTextFile, writeTextFile } from '@tauri-apps/plugin-fs'
 
-const maxPosRecordCount = 30;
+const maxPosRecordCount = 50;
 
 function isObject(value) {
     return value !== null &&

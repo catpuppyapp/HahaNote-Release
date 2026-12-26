@@ -21,11 +21,14 @@ import { open } from "@tauri-apps/plugin-shell";
 import { dirname, resolve } from "@tauri-apps/api/path";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { supportedLanguagesAndAuto, detectLanguage } from "./i18n.js";
+import { getName } from '@tauri-apps/api/app'
 
 
 const args = await invoke('get_launch_args')
 const filePath = await resolve(args.file);
 currentOpenedFilePath.value = filePath;
+//设置窗口标题
+await getCurrentWindow().setTitle(filePath + " - " + await getName());
 const argConfigPath = args.config;
 configPath.value = argConfigPath;
 await config.load();
