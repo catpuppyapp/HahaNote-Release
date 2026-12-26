@@ -10,7 +10,7 @@ import DOMPurify from "dompurify";
 import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import "./App.css";
 import { useTranslation } from 'react-i18next';
-import config, { configPath } from './config/config.js';
+import config, { configPath, currentOpenedFilePath } from './config/config.js';
 import { Undo2, Redo2, Save, WrapText, Languages, Moon, Sun, Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -24,9 +24,11 @@ import { supportedLanguagesAndAuto, detectLanguage } from "./i18n.js";
 
 
 const args = await invoke('get_launch_args')
+const filePath = await resolve(args.file);
+currentOpenedFilePath.value = filePath;
 const argConfigPath = args.config;
 configPath.value = argConfigPath;
-const filePath = await resolve(args.file);
+await config.load();
 const filename = filePath
   ? filePath.split(/[\\/]/).pop()
   : "new.md";
@@ -130,7 +132,7 @@ export default function App() {
     await getCurrentWindow().setTheme(value);
     document.documentElement.setAttribute("app-theme", value);
     config.theme = value
-    config.save();
+    await config.save();
   }
 
   const changeLanguage = (lang) => {
@@ -187,7 +189,7 @@ export default function App() {
 
         console.log("window size saved");
 
-        config.save();
+        await config.save();
       }, 500);
     }).then((fn) => {
       if (cancelled) {
@@ -229,7 +231,7 @@ export default function App() {
         }
       }else {
         // not changed, only save cursor position
-        savePos();
+        await savePos();
       }
 
       // 执行操作后，可以关闭弹窗了
@@ -413,7 +415,7 @@ export default function App() {
     try {
       // 若当前实例非空，先保存光标位置，加载文件后再恢复
       if(viewRef.current) {
-        savePos();
+        await savePos();
       }
 
       const text = await readTextFile(filePath);
@@ -617,7 +619,7 @@ export default function App() {
     });
   }
 
-  function savePos() {
+  async function savePos() {
     const view = viewRef.current;
     if (!view || !filePath) return;
 
@@ -627,10 +629,11 @@ export default function App() {
       anchor: selection.anchor,
       head: selection.head,
       scrollTop: view.scrollDOM.scrollTop,
-      scrollLeft: view.scrollDOM.scrollLeft
+      scrollLeft: view.scrollDOM.scrollLeft,
+      timestamp: Date.now()
     };
 
-    config.save();
+    await config.save();
   }
 
   function handleZoom(type, delta) {
@@ -691,7 +694,7 @@ export default function App() {
     const text = contentRef.current.replace(/\r\n|\r|\n/g, separator);
     await writeTextFile(filePath, text);
 
-    savePos(filePath);
+    await savePos(filePath);
     setDirty(false);
   }
 
@@ -716,6 +719,7 @@ export default function App() {
     config.previewVisible = next;
     config.save();
   }
+
   async function handlePreviewClick(e) {
     // 点击图片，使用系统默认关联程序打开
     const img = e.target.closest("img");
