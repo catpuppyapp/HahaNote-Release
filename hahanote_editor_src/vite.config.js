@@ -5,6 +5,12 @@ const host = process.env.TAURI_DEV_HOST;
 
 // https://vite.dev/config/
 export default defineConfig(() => ({
+  // gpt说(我没测试)：
+  //- base: './'：使用相对路径，适合本地资源加载。
+  //- 不写 base：使用 / 根路径，可能导致打包后 JS、CSS 等资源加载失败。
+  base: './',
+
+
   plugins: [react()],
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
