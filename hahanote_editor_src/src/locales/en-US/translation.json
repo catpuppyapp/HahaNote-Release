@@ -8,5 +8,7 @@
     "softWrap": "Soft Wrap",
     "theme": "Theme",
     "togglePreview": "Toggle Preview",
-    "auto": "Auto"
+    "auto": "Auto",
+    "reload": "Reload",
+    "reloadConfirm": "You have unsaved changes. Reloading will discard them. Are you sure you want to continue?"
 }

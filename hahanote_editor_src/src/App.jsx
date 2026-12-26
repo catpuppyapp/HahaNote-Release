@@ -14,7 +14,7 @@ import {
 import "./App.css";
 import { useTranslation } from 'react-i18next';
 import config from './config/config.js'
-import { Undo2, Redo2, Save, WrapText, Languages, Moon, Sun, Eye, EyeOff } from 'lucide-react'
+import { Undo2, Redo2, Save, WrapText, Languages, Moon, Sun, Eye, EyeOff, RefreshCw } from 'lucide-react'
 import { invoke } from '@tauri-apps/api/core'
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { stat } from "@tauri-apps/plugin-fs";
@@ -23,7 +23,7 @@ import { LogicalSize } from "@tauri-apps/api/dpi";
 import { open } from "@tauri-apps/plugin-shell";
 import { dirname, resolve } from "@tauri-apps/api/path";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { detectLanguage } from "./i18n.js";
+import { supportedLanguagesAndAuto, detectLanguage } from "./i18n.js";
 
 
 const args = await invoke('get_launch_args')
@@ -85,6 +85,8 @@ export default function App() {
   const contentLoaded = useRef(false);
   const fileInfoRef = useRef(null);
   const configSaveTimer = useRef(null);
+  const isDialogVisible = useRef(false);
+  const isInited = useRef(false);
 
   const [content, setContent] = useState("");
   const [wordWrap, setWordWrap] = useState(config.wordWrap ?? true);
@@ -166,38 +168,39 @@ export default function App() {
 
 
   useEffect(() => {
-    const win = getCurrentWindow();
     let unlisten;
+    let cancelled = false;
     let timer;
+    const win = getCurrentWindow();
 
-    const init = async () => {
-      unlisten = await win.onResized(async ({ payload }) => {
-        const maximized = await win.isMaximized();
+    win.onResized(async ({ payload }) => {
+      clearTimeout(timer);
 
-        if (maximized) {
-          config.maximized = true;
-          config.save();
-          return;
-        }
+      timer = setTimeout(async () => {
+        config.maximized = await win.isMaximized();
 
-        config.maximized = false;
-
-        clearTimeout(timer);
-
-        timer = setTimeout(async () => {
+        // 非最大化时才保存窗口尺寸
+        if (!config.maximized) {
           const scaleFactor = await win.scaleFactor();
           const size = payload.toLogical(scaleFactor);
-
           config.width = size.width;
           config.height = size.height;
-          config.save();
-        }, 300);
-      });
-    };
+        }
 
-    init();
+        console.log("window size saved");
+
+        config.save();
+      }, 500);
+    }).then((fn) => {
+      if (cancelled) {
+        fn();
+      } else {
+        unlisten = fn;
+      }
+    });
 
     return () => {
+      cancelled = true;
       clearTimeout(timer);
       unlisten?.();
     };
@@ -207,6 +210,7 @@ export default function App() {
   // 关闭窗口时保存文件
   useEffect(() => {
     let unlisten;
+    let cancelled = false;
 
     getCurrentWindow().onCloseRequested(async (event) => {
       if (dirtyRef.current) {
@@ -225,10 +229,15 @@ export default function App() {
         }
       }
     }).then((fn) => {
-      unlisten = fn;
+      if (cancelled) {
+        fn();
+      } else {
+        unlisten = fn;
+      }
     });
 
     return () => {
+      cancelled = true;
       unlisten?.();
     };
   }, []);
@@ -282,14 +291,20 @@ export default function App() {
         });
 
         viewRef.current = view;
-        // focus editor
+
+
+        // focus editor on first time loaded file
         // requestAnimationFrame() 的作用是：
         // 请求浏览器在下一次屏幕绘制之前执行指定的函数，
         // 不保证 DOM 已经完成绘制，只是安排在下一次绘制之前执行。
-        requestAnimationFrame(() => {
-          view.focus();
-          restorePos();
-        });
+        if (!isInited.current) {
+          isInited.current = true;
+
+          requestAnimationFrame(() => {
+            view.focus();
+            restorePos();
+          });
+        }
       } catch (error) {
         console.error("Failed to initialize editor:", error);
       }
@@ -324,41 +339,34 @@ export default function App() {
 
   useEffect(() => {
     let unlisten;
+    let cancelled = false;
 
-    getCurrentWindow()
-      .onFocusChanged(async ({ payload: focused }) => {
-        try {
-          if (focused) { // focused, check reload if needed
-            const info = await stat(filePath);
+    getCurrentWindow().onFocusChanged(async ({ payload: focused }) => {
+      if (isDialogVisible.current) {
+        return;
+      }
 
-            const currentInfo = {
-              mtime: info.mtime?.getTime(),
-              size: info.size,
-            };
-
-            const previousInfo = fileInfoRef.current;
-
-            if (
-              previousInfo &&
-              (
-                currentInfo.mtime !== previousInfo.mtime ||
-                currentInfo.size !== previousInfo.size
-              )
-            ) {
-              await loadFile();
-            }
-          }else {  //lost focus, save if dirty
-            saveFile();
-          }
-        } catch (error) {
-          console.error("Failed to check need reload file or not:", error);
+      try {
+        if (focused) { // focused, check reload if needed
+          console.log("regain focus: will reload file if file on disk is modified")
+          reloadFileIfChanged();
+        }else {  //lost focus, save if dirty
+          console.log("lost focus: will save file if editor content is dirty")
+          saveFile();
         }
-      })
-      .then((fn) => {
+      } catch (error) {
+        console.error("Failed to check need reload file or not:", error);
+      }
+    }).then((fn) => {
+      if (cancelled) {
+        fn();
+      } else {
         unlisten = fn;
-      });
+      }
+    });
 
     return () => {
+      cancelled = true;
       unlisten?.();
     };
   }, []);
@@ -368,6 +376,27 @@ export default function App() {
       clearTimeout(configSaveTimer.current);
     };
   }, []);
+
+  async function reloadFileIfChanged() {
+    const info = await stat(filePath);
+
+    const currentInfo = {
+      mtime: info.mtime?.getTime(),
+      size: info.size,
+    };
+
+    const previousInfo = fileInfoRef.current;
+
+    if (
+      previousInfo &&
+      (
+        currentInfo.mtime !== previousInfo.mtime ||
+        currentInfo.size !== previousInfo.size
+      )
+    ) {
+      await loadFile();
+    }
+  }
 
   async function loadFile() {
     if (!filePath) return;
@@ -642,6 +671,19 @@ export default function App() {
     setDirty(false);
   }
 
+  async function reloadFile() {
+    if (dirtyRef.current) {
+      // window lost focus
+      isDialogVisible.current = true;
+      const confirmed = await window.confirm(t('reloadConfirm'));
+      // window regain focus, since ignored last lost event, 
+      // content maybe dirty, so stop reload check once
+      isDialogVisible.current = false;
+      if (!confirmed) return;
+    }
+
+    await loadFile();
+  }
 
 
   function togglePreview() {
@@ -749,37 +791,19 @@ export default function App() {
 
             {showLanguageMenu && (
               <div className="language-menu">
-                <button
-                  className={config.language === "" ? "active" : ""}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    changeLanguage("");
-                    setShowLanguageMenu(false);
-                  }}
-                >
-                  {t('auto')}
-                </button>
-
-                <button
-                  className={config.language === "en-US" ? "active" : ""}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    changeLanguage("en-US");
-                    setShowLanguageMenu(false);
-                  }}
-                >
-                  {t('langEnglish')}
-                </button>
-                <button
-                  className={config.language === "zh-CN" ? "active" : ""}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    changeLanguage("zh-CN");
-                    setShowLanguageMenu(false);
-                  }}
-                >
-                  {t('langChinese')}
-                </button>
+                {Object.entries(supportedLanguagesAndAuto).map(([key, value]) => (
+                  <button
+                    key={key}
+                    className={config.language === key ? "active" : ""}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      changeLanguage(key);
+                      setShowLanguageMenu(false);
+                    }}
+                  >
+                    {t(value.langKey)}
+                  </button>
+                ))}
               </div>
             )}
           </div>
@@ -794,7 +818,14 @@ export default function App() {
           </button>
 
           <hr />
-
+          <button
+            title={t('reload')}
+            aria-label={t('reload')}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={reloadFile}
+          >
+            <RefreshCw size={btnSize} />
+          </button>
           <button
             className={previewVisible ? "primary" : ""}
             title={`${t('togglePreview')} (${shortcutKeyPreviewVisible})`}

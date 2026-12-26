@@ -8,5 +8,7 @@
     "softWrap": "软换行",
     "theme": "主题",
     "togglePreview": "显示/隐藏预览",
-    "auto": "自动"
+    "auto": "自动",
+    "reload": "重新加载",
+    "reloadConfirm": "存在未保存的修改，重新加载将丢失这些内容。确定要继续吗？"
 }

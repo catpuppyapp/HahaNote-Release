@@ -9,11 +9,20 @@ import config from './config/config.js'
 // supported language
 const supportedLanguages = {
     'zh-CN': {
-        translation: zhCN
+        translation: zhCN,
+        langKey: "langChinese"
     },
     'en-US': {
-        translation: enUS
+        translation: enUS,
+        langKey: "langEnglish"
     }
+}
+
+export const supportedLanguagesAndAuto = {
+    '': {
+        langKey: "auto"
+    },
+    ...supportedLanguages
 }
 
 // 判断支持的语言
@@ -28,7 +37,7 @@ export function detectLanguage() {
     return 'en-US'
 }
 
-export function getLanguageFromConfig() {
+function getLanguageFromConfig() {
     if (supportedLanguages[config.language]) {
         return config.language;
     }
@@ -37,7 +46,7 @@ export function getLanguageFromConfig() {
 }
 
 i18n.use(initReactI18next).init({
-    supportedLanguages,
+    resources: supportedLanguages,
 
     lng: getLanguageFromConfig() || detectLanguage(),
 
