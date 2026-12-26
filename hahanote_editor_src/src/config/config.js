@@ -1,4 +1,6 @@
-import { readTextFile, writeTextFile } from '@tauri-apps/plugin-fs'
+import { readTextFile, writeTextFile, mkdir } from '@tauri-apps/plugin-fs'
+import { dirname } from '@tauri-apps/api/path'
+
 
 const maxPosRecordCount = 50;
 
@@ -76,7 +78,7 @@ class Config {
 
             // force write to file
             if(deletedCnt > 0) {
-                await writeTextFile(configPath.value, JSON.stringify(this))
+                await this.writeToFile();
             }
         }
     }
@@ -119,6 +121,11 @@ class Config {
 
         Object.assign(this, mergedData)
 
+        await this.writeToFile();
+    }
+
+    async writeToFile() {
+        await mkdir(await dirname(configPath.value), { recursive: true })
         await writeTextFile(configPath.value, JSON.stringify(this))
     }
 }

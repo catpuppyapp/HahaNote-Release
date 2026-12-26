@@ -30,7 +30,7 @@ currentOpenedFilePath.value = filePath;
 //设置窗口标题
 await getCurrentWindow().setTitle(filePath + " - " + await getName());
 const argConfigPath = args.config;
-configPath.value = argConfigPath;
+configPath.value = await resolve(argConfigPath);
 await config.load();
 const filename = filePath
   ? filePath.split(/[\\/]/).pop()
