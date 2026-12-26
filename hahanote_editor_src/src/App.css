@@ -84,10 +84,12 @@ body,
 }
 
 body {
-  font-family:
+  /* font-family:
     "Segoe UI",
     "Microsoft YaHei",
-    sans-serif;
+    "Noto Sans CJK SC",
+    "Noto Sans",
+    sans-serif; */
   color: var(--text-color);
   background: var(--bg-color);
 }
