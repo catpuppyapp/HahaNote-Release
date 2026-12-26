@@ -211,23 +211,34 @@ export default function App() {
   useEffect(() => {
     let unlisten;
     let cancelled = false;
+    let readyToColse = false;
 
     getCurrentWindow().onCloseRequested(async (event) => {
+      if(readyToColse) {
+        return;
+      }
+
+      // 阻止关闭弹窗
+      event.preventDefault();
+
+      // dirty则save内容并保存光标位置；否则仅保存光标位置
       if (dirtyRef.current) {
         // dirty, needs save
-
-        // 阻止本次关闭
-        event.preventDefault();
-
         try {
           await saveFile();
-
-          // call close again
-          await getCurrentWindow().close();
         } catch (error) {
           console.error("Failed to save file when closing window:", error);
         }
+      }else {
+        // not changed, only save cursor position
+        savePos();
       }
+
+      // 执行操作后，可以关闭弹窗了
+      readyToColse = true;
+
+      // call close again
+      await getCurrentWindow().close();
     }).then((fn) => {
       if (cancelled) {
         fn();
@@ -300,10 +311,9 @@ export default function App() {
         if (!isInited.current) {
           isInited.current = true;
 
-          requestAnimationFrame(() => {
-            view.focus();
-            restorePos();
-          });
+          // 初次加载内容时，view还没创建，
+          // 所以需要在创建editor view后恢复上次编辑位置
+          restorePos();
         }
       } catch (error) {
         console.error("Failed to initialize editor:", error);
@@ -403,6 +413,11 @@ export default function App() {
 
     contentLoaded.current = false;
     try {
+      // 若当前实例非空，先保存光标位置，加载文件后再恢复
+      if(viewRef.current) {
+        savePos();
+      }
+
       const text = await readTextFile(filePath);
       setLineBreak(detectLineBreak(text));
 
@@ -464,9 +479,18 @@ export default function App() {
   // 快捷键
   useEffect(() => {
     function handleKeyDown(e) {
-      if (!(e.ctrlKey || e.metaKey)) return;
-
       const key = e.key.toLowerCase();
+
+      // pressed f5 and not with any modifier keys
+      if(key == "f5" && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) {
+        e.preventDefault();
+        reloadFile();
+        return;
+      }
+
+      // ctrl+some key
+      
+      if (!(e.ctrlKey || e.metaKey)) return;
 
       if (key === "s") {
         // ctrl+s
@@ -577,6 +601,8 @@ export default function App() {
       view.focus();
       return;
     }
+
+    console.log("cursor position:", position)
 
     const max = view.state.doc.length;
     const anchor = Math.min(position.anchor, max);
