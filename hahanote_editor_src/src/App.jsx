@@ -113,6 +113,29 @@ export default function App() {
     setDirtyState(value);
   }
 
+
+
+  const closeDialogTimer = useRef(null)
+  // 弹窗会导致焦点丢失，触发自动保存，但应用内弹窗不应触发，所以设此函数
+  async function showDialog(act) {
+    // clear null也无bug，不需判断
+    clearTimeout(closeDialogTimer.current);
+
+    isDialogVisible.current = true;
+
+    const result = await act();
+
+    closeDialogTimer.current = setTimeout(() => {
+      isDialogVisible.current = false;
+
+      // 这行其实不需要，即使不设null，反复clear也无bug
+      // closeDialogTimer.current = null;
+    }, 1000);
+
+    return result;
+  }
+
+
   const [lineBreak, setLineBreakState] = useState("LF");
   const [showLineBreakMenu, setShowLineBreakMenu] = useState(false);
   const lineBreakRef = useRef(lineBreak);
@@ -727,12 +750,7 @@ export default function App() {
 
   async function reloadFile() {
     if (dirtyRef.current) {
-      // window lost focus
-      isDialogVisible.current = true;
-      const confirmed = await window.confirm(i18n.t('reloadConfirm'));
-      // window regain focus, since ignored last lost event, 
-      // content maybe dirty, so stop reload check once
-      isDialogVisible.current = false;
+      const confirmed = await showDialog(async () => await window.confirm(i18n.t('reloadConfirm')));
       if (!confirmed) return;
     }
 
@@ -824,10 +842,8 @@ export default function App() {
   async function goToLine(view) {
     const lineCount = view.state.doc.lines;
 
-    isDialogVisible.current = true;
     // 这里不能用t，必须用i18n.t，不然改语言后必须重启才能生效
-    const input = await prompt(`${i18n.t('enterLineNum')} (1-${lineCount})`);
-    isDialogVisible.current = false;
+    const input = await showDialog(async () => await prompt(`${i18n.t('enterLineNum')} (1-${lineCount})`));
 
     if (!input) return;
 
