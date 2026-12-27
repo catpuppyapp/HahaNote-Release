@@ -5,6 +5,7 @@ flutter build linux --release
 popd
 
 pushd ../../hahanote_editor_src/dev_scripts
+chmox +x ./build.sh
 ./build.sh
 popd
 
