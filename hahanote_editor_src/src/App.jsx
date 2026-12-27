@@ -488,6 +488,8 @@ export default function App() {
     } catch (error) {
       console.error("Failed to load file:", error);
     }
+
+    console.log("file loaded")
   }
 
   async function updateFileInfoRef() {
@@ -664,7 +666,7 @@ export default function App() {
       return;
     }
 
-    console.log("cursor position:", position)
+    // console.log("cursor position:", position)
 
     const max = view.state.doc.length;
     const anchor = Math.min(position.anchor, max);
@@ -758,6 +760,8 @@ export default function App() {
     await updateFileInfoRef();
     await savePos(filePath);
     setDirty(false);
+
+    console.log("file saved")
   }
 
   async function reloadFile() {
