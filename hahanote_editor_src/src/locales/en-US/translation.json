@@ -10,5 +10,6 @@
     "togglePreview": "Toggle Preview",
     "auto": "Auto",
     "reload": "Reload",
-    "reloadConfirm": "You have unsaved changes. Reloading will discard them. Are you sure you want to continue?"
+    "reloadConfirm": "You have unsaved changes. Reloading will discard them. Are you sure you want to continue?",
+    "enterLineNum": "Enter Line Number"
 }

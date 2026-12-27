@@ -2,7 +2,7 @@ import hljs from "highlight.js";
 import { syntaxHighlighting, defaultHighlightStyle } from "@codemirror/language";
 import { useEffect, useRef, useState } from "react";
 import { EditorView, basicSetup } from "codemirror";
-import { Compartment, EditorSelection } from "@codemirror/state";
+import { Compartment, EditorSelection, Prec } from "@codemirror/state";
 import { markdown } from "@codemirror/lang-markdown";
 import { undo, redo, undoDepth, redoDepth} from "@codemirror/commands";
 import { marked } from "marked";
@@ -22,6 +22,7 @@ import { dirname, resolve } from "@tauri-apps/api/path";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { supportedLanguagesAndAuto, detectLanguage } from "./i18n.js";
 import { getName } from '@tauri-apps/api/app'
+import { keymap } from '@codemirror/view';
 
 
 const args = await invoke('get_launch_args')
@@ -139,10 +140,14 @@ export default function App() {
     await config.save();
   }
 
-  const changeLanguage = (lang) => {
-    i18n.changeLanguage(lang || detectLanguage());
+  const changeLanguage = async (lang) => {
+    await i18n.changeLanguage(lang || detectLanguage());
 
-    config.language = lang;
+    // 空字符串代表自动切换语言，空字符串为假，
+    // 但undefined也为假，
+    // 所以避免存入undefined之类的值，
+    // 做下判断
+    config.language = lang ? lang : "";
     config.save();
   };
 
@@ -287,6 +292,17 @@ export default function App() {
             basicSetup,
             markdown(),
             lineWrapping.of(EditorView.lineWrapping),
+            // Prec的作用是提高快捷键的优先级，
+            // 不然按ctrl+g会触发默认的搜索框而不是期望的跳转行
+            Prec.highest(keymap.of([
+              {
+                key: 'Mod-g',
+                run: (view) => {
+                  goToLine(view);
+                  return true;
+                }
+              }
+            ])),
             editorTheme.of(
               theme === "dark"
                 ? oneDark
@@ -796,6 +812,32 @@ export default function App() {
     } catch (error) {
       console.error("Failed to open link:", error);
     }
+  }
+
+  async function goToLine(view) {
+    const lineCount = view.state.doc.lines;
+
+    const input = await prompt(`${t('enterLineNum')} (1-${lineCount})`);
+    if (!input) return;
+
+    // Number() 会尝试转换输入为数字，无效会NaN，
+    // 不会报错，小数也会转换，所以后面要判断
+    const lineNumber = Number(input);
+    // 判断，若非整数则返回
+    if (!Number.isInteger(lineNumber)) return;
+
+    const targetLine = Math.max(1, Math.min(lineNumber, lineCount));
+
+    const line = view.state.doc.line(targetLine);
+
+    view.dispatch({
+      selection: { anchor: line.from },
+      // try scroll to center of view
+      // 尝试滚动目标位置到视图中央
+      effects: EditorView.scrollIntoView(line.from, { y: 'center' })
+    });
+
+    view.focus();
   }
 
   return (
