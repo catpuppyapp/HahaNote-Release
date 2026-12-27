@@ -27,14 +27,15 @@ import { getName } from '@tauri-apps/api/app'
 const args = await invoke('get_launch_args')
 const filePath = await resolve(args.file);
 currentOpenedFilePath.value = filePath;
-//设置窗口标题
-await getCurrentWindow().setTitle(filePath + " - " + await getName());
 const argConfigPath = args.config;
 configPath.value = await resolve(argConfigPath);
 await config.load();
-const filename = filePath
-  ? filePath.split(/[\\/]/).pop()
-  : "new.md";
+const filePathArr = filePath.split(/[\\/]/);
+const filename = filePathArr[filePathArr.length - 1];
+const fileParentName = filePathArr[filePathArr.length - 2];
+//设置窗口标题
+// e.g. abc.txt (parentDirName) - AppName
+await getCurrentWindow().setTitle(`${filename} (${fileParentName}) - ${await getName()}`);
 
 const shortcutKeyPreviewVisible = "Ctrl+Alt+P"
 
