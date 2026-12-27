@@ -727,8 +727,11 @@ export default function App() {
   async function handlePreviewClick(e) {
     // 点击图片，使用系统默认关联程序打开
     const img = e.target.closest("img");
+    const anchor = e.target.closest("a");
 
-    if (img && previewRef.current?.contains(img)) {
+    // only img and not enclosed by <a></a> tag, then try open img
+    // img没被a标签包裹则打开图片
+    if (img && !anchor && previewRef.current?.contains(img)) {
       const path = img.dataset.localPath ?? img.src;
 
       if (!path) return;
@@ -744,33 +747,31 @@ export default function App() {
       return;
     }
 
-    // 原有超链接处理
-    const anchor = e.target.closest("a");
+
+    // 后续代码处理 "超链接" 或 "被超链接包裹的图片（打开链接而不是图片本身）"
 
     if (!anchor || !previewRef.current?.contains(anchor)) return;
 
     const href = anchor.getAttribute("href");
 
-    if (!href) return;
-
-    // 保留页面内部锚点跳转
-    if (href.startsWith("#")) return;
-
-    e.preventDefault();
-
+    // 保留页面内部锚点跳转，不过好像没什么用？
+    if (!href || href.startsWith("#")) return;
 
     try {
       // External links
       // 和 tauri.conf.json 中的 plugins.shell.open 正则应该匹配
       if (/^(https?:|mailto:|tel:)/i.test(href)) {
+        e.preventDefault();
+
         await open(href);
         return;
       }
 
       // Local file links
       const cleanHref = decodeURIComponent(href.split(/[?#]/)[0]);
-
       if (!cleanHref) return;
+
+      e.preventDefault();
 
       const targetPath = await resolve(
         await dirname(filePath),
