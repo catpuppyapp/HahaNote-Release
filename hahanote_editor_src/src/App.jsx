@@ -81,7 +81,10 @@ const editorTheme = new Compartment();
 const btnSize = 18;
 
 export default function App() {
-  const { t, i18n } = useTranslation();
+  // 这样的问题在于，如果在函数中使用默认的t，
+  // 切换语言后必须重启才能拿到最新的语言，所以一律使用i18n.t即可
+  // const { t, i18n } = useTranslation();
+  const { _, i18n } = useTranslation();
   const [editorZoom, setEditorZoom] = useState(config.editorZoom ?? 100);
   const [previewZoom, setPreviewZoom] = useState(config.previewZoom ?? 100);
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
@@ -726,7 +729,7 @@ export default function App() {
     if (dirtyRef.current) {
       // window lost focus
       isDialogVisible.current = true;
-      const confirmed = await window.confirm(t('reloadConfirm'));
+      const confirmed = await window.confirm(i18n.t('reloadConfirm'));
       // window regain focus, since ignored last lost event, 
       // content maybe dirty, so stop reload check once
       isDialogVisible.current = false;
@@ -821,7 +824,11 @@ export default function App() {
   async function goToLine(view) {
     const lineCount = view.state.doc.lines;
 
-    const input = await prompt(`${t('enterLineNum')} (1-${lineCount})`);
+    isDialogVisible.current = true;
+    // 这里不能用t，必须用i18n.t，不然改语言后必须重启才能生效
+    const input = await prompt(`${i18n.t('enterLineNum')} (1-${lineCount})`);
+    isDialogVisible.current = false;
+
     if (!input) return;
 
     // Number() 会尝试转换输入为数字，无效会NaN，
@@ -859,8 +866,8 @@ export default function App() {
 
         <div className="toolbar-actions">
           <button
-            title={t('save')}
-            aria-label={t('save')}
+            title={i18n.t('save')}
+            aria-label={i18n.t('save')}
             disabled={!dirty}
             onMouseDown={(e) => e.preventDefault()}
             onClick={saveFile}
@@ -869,8 +876,8 @@ export default function App() {
           </button>
 
           <button
-            title={t('reload')}
-            aria-label={t('reload')}
+            title={i18n.t('reload')}
+            aria-label={i18n.t('reload')}
             onMouseDown={(e) => e.preventDefault()}
             onClick={reloadFile}
           >
@@ -879,8 +886,8 @@ export default function App() {
 
           <button
             className={previewVisible ? "primary" : ""}
-            title={`${t('togglePreview')} (${shortcutKeyPreviewVisible})`}
-            aria-label={`${t('togglePreview')} (${shortcutKeyPreviewVisible})`}
+            title={`${i18n.t('togglePreview')} (${shortcutKeyPreviewVisible})`}
+            aria-label={`${i18n.t('togglePreview')} (${shortcutKeyPreviewVisible})`}
             onMouseDown={(e) => e.preventDefault()}
             onClick={togglePreview}
           >
@@ -890,8 +897,8 @@ export default function App() {
           <hr />
 
           <button
-            title={t('undo')}
-            aria-label={t('undo')}
+            title={i18n.t('undo')}
+            aria-label={i18n.t('undo')}
             disabled={!viewRef.current || undoDepth(viewRef.current.state) === 0}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() =>
@@ -903,8 +910,8 @@ export default function App() {
           </button>
 
           <button
-            title={t('redo')}
-            aria-label={t('redo')}
+            title={i18n.t('redo')}
+            aria-label={i18n.t('redo')}
             onMouseDown={(e) => e.preventDefault()}
             disabled={!viewRef.current || redoDepth(viewRef.current.state) === 0}
             onClick={() =>
@@ -918,8 +925,8 @@ export default function App() {
 
           <button
             className={wordWrap ? "primary" : ""}
-            title={t('softWrap')}
-            aria-label={t('softWrap')}
+            title={i18n.t('softWrap')}
+            aria-label={i18n.t('softWrap')}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
               const next = !wordWrap;
@@ -933,8 +940,8 @@ export default function App() {
           </button>
 
           <button
-            title={t('theme')}
-            aria-label={t('theme')}
+            title={i18n.t('theme')}
+            aria-label={i18n.t('theme')}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => changeTheme(theme === "light" ? "dark" : "light")}
           >
@@ -943,8 +950,8 @@ export default function App() {
 
           <div className="language-container">
             <button
-              title={t('language')}
-              aria-label={t('language')}
+              title={i18n.t('language')}
+              aria-label={i18n.t('language')}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => setShowLanguageMenu(!showLanguageMenu)}
             >
@@ -963,7 +970,7 @@ export default function App() {
                       setShowLanguageMenu(false);
                     }}
                   >
-                    {t(value.langKey)}
+                    {i18n.t(value.langKey)}
                   </button>
                 ))}
               </div>
