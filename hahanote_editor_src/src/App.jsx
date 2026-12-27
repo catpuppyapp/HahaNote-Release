@@ -811,6 +811,89 @@ export default function App() {
         </div>
 
         <div className="toolbar-actions">
+          <button
+            title={t('save')}
+            aria-label={t('save')}
+            disabled={!dirty}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={saveFile}
+          >
+            <Save size={btnSize} />
+          </button>
+
+          <button
+            title={t('reload')}
+            aria-label={t('reload')}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={reloadFile}
+          >
+            <RefreshCw size={btnSize} />
+          </button>
+
+          <button
+            className={previewVisible ? "primary" : ""}
+            title={`${t('togglePreview')} (${shortcutKeyPreviewVisible})`}
+            aria-label={`${t('togglePreview')} (${shortcutKeyPreviewVisible})`}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={togglePreview}
+          >
+            {previewVisible ? <Eye size={btnSize} /> : <EyeOff size={btnSize} />}
+          </button>
+
+          <hr />
+
+          <button
+            title={t('undo')}
+            aria-label={t('undo')}
+            disabled={!viewRef.current || undoDepth(viewRef.current.state) === 0}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() =>
+              viewRef.current &&
+              undo(viewRef.current)
+            }
+          >
+            <Undo2 size={btnSize} />
+          </button>
+
+          <button
+            title={t('redo')}
+            aria-label={t('redo')}
+            onMouseDown={(e) => e.preventDefault()}
+            disabled={!viewRef.current || redoDepth(viewRef.current.state) === 0}
+            onClick={() =>
+              viewRef.current &&
+              redo(viewRef.current)
+            }
+          >
+            <Redo2 size={btnSize} />
+          </button>
+          <hr />
+
+          <button
+            className={wordWrap ? "primary" : ""}
+            title={t('softWrap')}
+            aria-label={t('softWrap')}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              const next = !wordWrap;
+              setWordWrap(next);
+              toggleLineWrapping(next);
+              config.wordWrap = next;
+              config.save();
+            }}
+          >
+            <WrapText size={btnSize} />
+          </button>
+
+          <button
+            title={t('theme')}
+            aria-label={t('theme')}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => changeTheme(theme === "light" ? "dark" : "light")}
+          >
+            {theme === "light" ? <Moon size={btnSize} /> : <Sun size={btnSize} />}
+          </button>
+
           <div className="language-container">
             <button
               title={t('language')}
@@ -839,86 +922,7 @@ export default function App() {
               </div>
             )}
           </div>
-          
-          <button
-            title={t('theme')}
-            aria-label={t('theme')}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => changeTheme(theme === "light" ? "dark" : "light")}
-          >
-            {theme === "light" ? <Moon size={btnSize} /> : <Sun size={btnSize} />}
-          </button>
 
-          <hr />
-          <button
-            title={t('reload')}
-            aria-label={t('reload')}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={reloadFile}
-          >
-            <RefreshCw size={btnSize} />
-          </button>
-          <button
-            className={previewVisible ? "primary" : ""}
-            title={`${t('togglePreview')} (${shortcutKeyPreviewVisible})`}
-            aria-label={`${t('togglePreview')} (${shortcutKeyPreviewVisible})`}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={togglePreview}
-          >
-            {previewVisible ? <Eye size={btnSize} /> : <EyeOff size={btnSize} />}
-          </button>
-
-          <button
-            className={wordWrap ? "primary" : ""}
-            title={t('softWrap')}
-            aria-label={t('softWrap')}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
-              const next = !wordWrap;
-              setWordWrap(next);
-              toggleLineWrapping(next);
-              config.wordWrap = next;
-              config.save();
-            }}
-          >
-            <WrapText size={btnSize} />
-          </button>
-
-          <button
-            title={t('undo')}
-            aria-label={t('undo')}
-            disabled={!viewRef.current || undoDepth(viewRef.current.state) === 0}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() =>
-              viewRef.current &&
-              undo(viewRef.current)
-            }
-          >
-            <Undo2 size={btnSize} />
-          </button>
-
-          <button
-            title={t('redo')}
-            aria-label={t('redo')}
-            onMouseDown={(e) => e.preventDefault()}
-            disabled={!viewRef.current || redoDepth(viewRef.current.state) === 0}
-            onClick={() =>
-              viewRef.current &&
-              redo(viewRef.current)
-            }
-          >
-            <Redo2 size={btnSize} />
-          </button>
-  
-          <button
-            title={t('save')}
-            aria-label={t('save')}
-            disabled={!dirty}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={saveFile}
-          >
-            <Save size={btnSize} />
-          </button>
 
         </div>
       </header>
