@@ -396,6 +396,7 @@ abstract class Fs {
   // 之前实现迁移app配置目录创建的方法(从document迁移到support dir)，
   // 后来因为不能和github下载的程序完全共享配置目录而放弃迁移，此方法也弃用了，
   // 仅保留方法名和迁移逻辑（逻辑在app_version_migrator._migrateAnyVersionTo21）
+  @Deprecated("replaced by `getAppDataDirPath`")
   static Future<String> getOldAppDataDirPath() async {
     throw UnsupportedError("Nothing here");
   }

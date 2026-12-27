@@ -20,6 +20,7 @@ import '../db/db.dart';
 import '../i18n/strings.g.dart';
 import '../native_util/open_file.dart';
 import '../widget/dialogs.dart';
+import 'fs.dart';
 
 
 String formatDateTimeHumanFriendly(DateTime dt) {
@@ -200,6 +201,10 @@ Future<bool> openWithInternalEditor(
   // if(Platform.isAndroid && textEditorPackageName.isNotEmpty) {  // 取消注释这行 则 使用flutter的文本编辑器，性能差
   if(Platform.isAndroid) {  // 使用android专门写的原生文本编辑器，性能更好
     try {
+      // 把仓库写入到文件，让应用内部的Editor Activity可读取仓库列表
+      // android项目中和此相关的代码，搜：1966865616379058
+      await writeReposToFile();
+
       await NativeOpenFile.openFileOnAndroid(
         path: path,
         mime: mime,
@@ -543,4 +548,16 @@ Future<void> _exportDialog({
         await doExport(filePath, false);
       }
   );
+}
+
+Future<void> writeReposToFile() async {
+  final repos = await Db.getRepos(sortByDate: true);
+  StringBuffer sb = StringBuffer();
+  for(final repo in repos) {
+    sb.write("${repo.name}\n${repo.path}\n");
+  }
+
+  // /data/程序内部目录/app_flutter/haha_note/repos.txt
+  final reposFile = File(p.join(await Fs.getAppDataDirPath(), "repos.txt"));
+  await reposFile.writeAsString(sb.toString());
 }

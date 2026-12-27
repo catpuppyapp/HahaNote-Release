@@ -13,6 +13,7 @@ import com.catpuppyapp.puppygit.utils.getFileNameFromCanonicalPath
 import com.catpuppyapp.puppygit.utils.storagepaths.StoragePathsMan
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.parcelize.Parcelize
+import java.io.File
 
 @Parcelize
 data class NameAndPath(
@@ -91,6 +92,11 @@ data class NameAndPath(
                     )
                 })
 
+                // repo path
+                // dart代码和此相关的代码，搜：1966865616379058
+                newList.addAll(readRepoListFromFile(AppModel.innerDataDir.canonicalPath+"/app_flutter/haha_note/repos.txt"))
+
+
                 list.apply {
                     clear()
                     addAll(newList)
@@ -129,4 +135,28 @@ enum class NameAndPathType {
     FIRST_REPO_WORKDIR_PATH
     ;
 
+}
+
+// read repos from a file
+// file content format: repoName\nrepoPath\nrepo2Name\nrepo2Path
+fun readRepoListFromFile(path: String): List<NameAndPath> {
+    val file = File(path)
+    if(!file.exists()) {
+        return listOf();
+    }
+
+    // if file is empty will return an emtpy list,
+    // but in most cases, it lauched from a hahanote repo,
+    // so, it will not empty, so, no if check at here
+    val lines = file.readLines()
+        .filter { it.isNotEmpty() }
+
+    var idx = 0;
+    return lines.chunked(2).mapNotNull { item ->
+        if (item.size == 2) {
+            NameAndPath(item[0], item[1], if(idx++ == 0) NameAndPathType.FIRST_REPO_WORKDIR_PATH else NameAndPathType.REPO_WORKDIR_PATH)
+        } else {
+            null
+        }
+    }
 }
