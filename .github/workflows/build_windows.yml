@@ -21,7 +21,6 @@ jobs:
         with:
           version: 12
           runtime: node@26
-          cache: true
 
       - name: install rust-toolchain
         uses: dtolnay/rust-toolchain@stable

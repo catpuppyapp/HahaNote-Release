@@ -36,7 +36,6 @@ jobs:
         with:
           version: 12
           runtime: node@26
-          cache: true
 
       # tauri required rust toolchain
       - name: install rust-toolchain
