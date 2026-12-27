@@ -20,7 +20,7 @@ import { LogicalSize } from "@tauri-apps/api/dpi";
 import { open } from "@tauri-apps/plugin-shell";
 import { dirname, resolve } from "@tauri-apps/api/path";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { supportedLanguagesAndAuto, detectLanguage } from "./i18n.js";
+import i18n, { supportedLanguagesAndAuto, detectLanguage } from "./i18n.js";
 import { getName } from '@tauri-apps/api/app'
 import { keymap } from '@codemirror/view';
 
@@ -31,6 +31,10 @@ currentOpenedFilePath.value = filePath;
 const argConfigPath = args.config;
 configPath.value = await resolve(argConfigPath);
 await config.load();
+
+// 配置文件加载完毕后，App创建前，更新下语言，不然有的字符串依然使用i18n init时的语言
+await i18n.changeLanguage(config.language || detectLanguage());
+
 const filePathArr = filePath.split(/[\\/]/);
 const filename = filePathArr[filePathArr.length - 1];
 const fileParentName = filePathArr[filePathArr.length - 2];
@@ -148,7 +152,7 @@ export default function App() {
     // 所以避免存入undefined之类的值，
     // 做下判断
     config.language = lang ? lang : "";
-    config.save();
+    await config.save();
   };
 
 
