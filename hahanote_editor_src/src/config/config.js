@@ -53,7 +53,7 @@ class Config {
 
             await this.removeCursorItemsIfOverflow();
         } catch (e) {
-            console.error('Read config error:', e)
+            console.warn('Read config error, will use a new config:', e)
         }
 
         return this
@@ -83,29 +83,6 @@ class Config {
         }
     }
 
-    // 递归合并配置
-    // 若值同时存在于内存和硬盘文件，使用内存中的值，若仅存在于一方，保留到result中
-    // 若是数组，会直接用内存中的值覆盖硬盘文件中的值
-    merge(disk, memory) {
-        const result = { ...disk }
-
-        for (const key of Object.keys(memory)) {
-            const memoryValue = memory[key]
-            const diskValue = disk[key]
-
-            if (
-                isObject(memoryValue) &&
-                isObject(diskValue)
-            ) {
-                result[key] = this.merge(diskValue, memoryValue)
-            } else {
-                result[key] = memoryValue
-            }
-        }
-
-        return result
-    }
-
     // 保存配置
     async save() {
         let diskData = {}
@@ -114,12 +91,16 @@ class Config {
             const text = await readTextFile(configPath.value)
             diskData = JSON.parse(text)
         } catch (e) {
-            console.error('Read config before save error:', e)
+            console.warn('Read config before save error, will write a new config to disk:', e)
         }
 
-        const mergedData = this.merge(diskData, this)
-
-        Object.assign(this, mergedData)
+        // console.log("diskData:", diskData)
+        // console.log("this:", this)
+        // 当前文件的光标位置使用内存覆盖硬盘，其余文件使用硬盘覆盖内存里的
+        if (diskData.cursorPositions) {
+            delete diskData.cursorPositions[currentOpenedFilePath.value];
+        }
+        Object.assign(this.cursorPositions, diskData.cursorPositions)
 
         await this.writeToFile();
     }

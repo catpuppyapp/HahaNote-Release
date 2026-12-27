@@ -27,10 +27,16 @@ import { keymap } from '@codemirror/view';
 
 const args = await invoke('get_launch_args')
 const filePath = await resolve(args.file);
+
+// 设这个主要是为了给config.js用的，方便它访问当前编辑的文件
 currentOpenedFilePath.value = filePath;
+
 const argConfigPath = args.config;
 configPath.value = await resolve(argConfigPath);
 await config.load();
+
+console.log("filePath:", filePath)
+console.log("configPath:", configPath.value)
 
 // 配置文件加载完毕后，App创建前，更新下语言，不然有的字符串依然使用i18n init时的语言
 // await i18n.changeLanguage(config.language || detectLanguage());
@@ -476,16 +482,20 @@ export default function App() {
       setEditorContent(text);
       restorePos();
 
-      const info = await stat(filePath);
-      fileInfoRef.current = {
-        mtime: info.mtime?.getTime(),
-        size: info.size,
-      };
+      await updateFileInfoRef();
 
       contentLoaded.current = true;
     } catch (error) {
       console.error("Failed to load file:", error);
     }
+  }
+
+  async function updateFileInfoRef() {
+    const info = await stat(filePath);
+    fileInfoRef.current = {
+      mtime: info.mtime?.getTime() ?? 0,
+      size: info.size,
+    };
   }
 
 
@@ -745,7 +755,7 @@ export default function App() {
     const separator = lineBreakRef.current === "CRLF" ? "\r\n" : "\n";
     const text = contentRef.current.replace(/\r\n|\r|\n/g, separator);
     await writeTextFile(filePath, text);
-
+    await updateFileInfoRef();
     await savePos(filePath);
     setDirty(false);
   }
