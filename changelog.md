@@ -1,6 +1,8 @@
 
 ---
-- update android text editor
+1.0.22+23 20261227:
+- improve text editor
+- 改进编辑器
 
 ---
 1.0.21+22 20261217:
