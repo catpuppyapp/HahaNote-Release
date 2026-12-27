@@ -17,7 +17,13 @@ jobs:
       - name: Enable Git longpaths
         run: git config --system core.longpaths true
 
-      # code_forge requires rustup
+      - uses: pnpm/setup@v1
+        with:
+          version: 12
+          runtime: node@26
+          cache: true
+
+
       - name: install rust-toolchain
         uses: dtolnay/rust-toolchain@stable
       - run: rustc -Vv

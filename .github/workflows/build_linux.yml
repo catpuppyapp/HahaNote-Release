@@ -32,7 +32,13 @@ jobs:
             libgtk-3-dev \
             git
 
-      # code_forge requires rustup
+      - uses: pnpm/setup@v1
+        with:
+          version: 12
+          runtime: node@26
+          cache: true
+
+      # tauri required rust toolchain
       - name: install rust-toolchain
         uses: dtolnay/rust-toolchain@stable
       - run: rustc -Vv

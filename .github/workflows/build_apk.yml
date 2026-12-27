@@ -38,11 +38,11 @@ jobs:
             unzip \
             git
 
-      # code_forge requires rustup
+      # now code_forge does not requires rust anymore, so this line can be remove on android, but keep is fine as well
       # if specified version the cargokit or flutter rust birdge still choose the stable version, so better override the stable version
-      - name: install rust-toolchain
-        uses: dtolnay/rust-toolchain@stable
-      - run: rustc -Vv
+      # - name: install rust-toolchain
+      #   uses: dtolnay/rust-toolchain@stable
+      # - run: rustc -Vv
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
