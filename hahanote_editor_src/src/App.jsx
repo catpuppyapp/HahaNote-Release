@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { EditorView, basicSetup } from "codemirror";
 import { Compartment, EditorSelection, Prec } from "@codemirror/state";
 import { markdown } from "@codemirror/lang-markdown";
-import { undo, redo, undoDepth, redoDepth} from "@codemirror/commands";
+import { undo, redo, undoDepth, redoDepth, indentWithTab } from "@codemirror/commands";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
 import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
@@ -322,7 +322,8 @@ export default function App() {
                   goToLine(view);
                   return true;
                 }
-              }
+              },
+              indentWithTab,
             ])),
             editorTheme.of(
               theme === "dark"
