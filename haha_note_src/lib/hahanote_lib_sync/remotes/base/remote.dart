@@ -836,6 +836,8 @@ abstract class Remote implements ClosableSession {
 
 
     Future<List<FilePathPair>> syncTask() async {
+      // TODO 20261228 需要提取出一个待删除的列表，和pushedPaths合并，若路径存在于pushedPaths的右值，则从待删除列表移除，考虑下是再弄个syncTask，还是直接合并到renameTask里
+
       // 这个只会下载pfs到本地，然后删除条目，实际不会上传东西
       // await _flushDelCache(tempDir, throwIfTaskCanceled: throwIfTaskCanceled);
 
@@ -2806,6 +2808,7 @@ abstract class Remote implements ClosableSession {
       throwIfTaskCanceled?.call();
 
       // 需要上传
+      // TODO 20261228: 修改逻辑，不需要找了，本地直接合并，封包，追加到pfs即可
       final packFileFindResult = await pfs.findAFileLessThanMaxLen(dataFileLen, packMaxLen: packMaxLen);
       final File packFile;
 
@@ -2934,6 +2937,7 @@ abstract class Remote implements ClosableSession {
       throwIfTaskCanceled?.call();
 
       // 需要上传
+      // TODO 20261228: 修改逻辑，不需要找了，本地直接合并，封包，追加到pfs即可
       final packFileFindResult = await pfs.findAFileLessThanMaxLen(dataFileLen, packMaxLen: packMaxLen);
       final File packFile;
 

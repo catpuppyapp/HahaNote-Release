@@ -49,6 +49,12 @@ part 'repo.g.dart';
 
 const _TAG = "repo.dart";
 
+// 新版如果和旧版格式不兼容，则升级仓库版本号，并在此添加新增的版本，
+// 这样如果用户退回旧版再同步就会因版本不匹配而报错，
+// 新版更新仓库版本号时，应用提交syncCache的方式实现原子上传，
+// 需要考虑在什么时机执行版本升级，不过是升的一方考虑，所以日后升在说，
+// 应该在同步时，收尾阶段，改下repoinfo的版本，和其他修改了类型的数据版本（例如改了pfs表），
+// 然后走正常流程上传到syncCache就行
 const supportedRepoFormatVersions = [1];
 
 // status of local repo
