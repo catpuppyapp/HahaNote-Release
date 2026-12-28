@@ -215,9 +215,9 @@ export default function App() {
           config.height = size.height;
         }
 
-        console.log("window size saved");
-
         await config.save();
+
+        console.log("window size saved");
       }, 500);
     }).then((fn) => {
       if (cancelled) {

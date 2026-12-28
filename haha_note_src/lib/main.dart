@@ -246,7 +246,8 @@ Future<void> initWindow() async {
     titleBarStyle: TitleBarStyle.normal,
   );
 
-  await windowManager.waitUntilReadyToShow(windowOptions, () async {
+  // 不要await `waitUntilReadyToShow`，可能导致白屏
+  windowManager.waitUntilReadyToShow(windowOptions, () async {
     if(config.windowMaximized) {
       await windowManager.maximize();
     }

@@ -33,8 +33,12 @@ class AppLayoutObserver extends WidgetsBindingObserver {
     if(isPcPlatform()) {
       AppConfig.update((it) async {
         it.windowMaximized = await windowManager.isMaximized();
-        it.windowWidth = size.width;
-        it.windowHeight = size.height;
+
+        // 若非最大化，更新窗口尺寸
+        if(!it.windowMaximized) {
+          it.windowWidth = size.width;
+          it.windowHeight = size.height;
+        }
       });
     }
   }
