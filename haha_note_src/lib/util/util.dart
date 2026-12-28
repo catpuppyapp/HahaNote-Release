@@ -172,6 +172,22 @@ Future<bool> openWithInternalEditor(
   required BuildContext context,
   required void Function(String) showMsgLong,
 }) async {
+  try {
+    return await openWithInternalEditorNoCatch(path, mime: mime, callerTag: callerTag, context: context, showMsgLong: showMsgLong);
+  }catch(e, st) {
+    showMsgLong("open file error (16632961): $e");
+    App.logger.debug(callerTag, "open file with internal editor err: $e\n$st");
+    return false;
+  }
+}
+
+Future<bool> openWithInternalEditorNoCatch(
+  String path, {
+  required String? mime,
+  required String callerTag,
+  required BuildContext context,
+  required void Function(String) showMsgLong,
+}) async {
   if(path.isEmpty) {
     return false;
   }
@@ -382,7 +398,7 @@ IconData getIconByFileName(String fileName, {required bool isDir}) {
   if(isInternalTextEditorSupportedType(name)) {
     return Icons.text_snippet_outlined;
   }
-  
+
   if(name.endsWith(".mp4") || name.endsWith(".mkv")
       || name.endsWith(".flv") || name.endsWith(".mov")
       || name.endsWith(".avi") || name.endsWith(".webm")

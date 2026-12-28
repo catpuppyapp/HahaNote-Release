@@ -46,6 +46,8 @@ class SyncConfig {
   int dropboxSingleUploadMaxSizeInBytes;
   // 合并小文件的封包最大限制，若超过会创建新的.pack文件，建议小于等于dropbox单次上传限制大小，这样的话，上传一个聚合了多个小文件的pack，只需一个请求
   // 注意：如果文件本身大小超过这个限制，会单独创建封包文件，并且不会按这个大小封包，而是直接原大小上传
+  // 改用 smallPackFileMergedLimitSizeInBytes 了，这个废弃了
+  @Deprecated("replaced by `smallPackFileMergedLimitSizeInBytes`")
   int packFileMaxLenInBytes;
 
   // zstd压缩等级，越高越慢，但不一定能显著减少文件大小
@@ -65,8 +67,13 @@ class SyncConfig {
 
   // 小objpack文件超过此数量则触发合并，将多个小文件整合为一个大的上传，并删除小的
   int smallPackFileLimitCount;
-  // 合并小pack的目标size，小于此大小的pack超过 mergeSmallFilesLimit 个将触发合并
-  int smallPackFileLimitSizeInBytes;
+  // 此变量作用如下：
+  // 1. 合并小pack的限制大小，小于此大小的pack超过 mergeSmallFilesLimit 个将触发小包合并
+  // 2. 将小包合并为大包时，若合并后的大包大小超过此值，则会创建新的pack
+  // 3. 在上传文件时替代 packFileMaxLenInBytes，由于改成上传时一律新建，因此不用从远程下载，
+  //    上传的文件必然都是必须上传的，不需要考虑流量浪费的问题了，所以 packFileMaxLenInBytes 以后不用了，
+  //    取而代之的是小包合并机制，之前可能同步10次，8次慢，新方法可能同步10次，1次慢，而且这一次不一定比那8次慢总合很多，所以划算。
+  int smallPackFileMergedLimitSizeInBytes;
 
   SyncConfig({
     this.dropboxSingleUploadMaxSizeInBytes = _defaultDropboxSingleUploadMaxSizeInBytes,
@@ -82,7 +89,7 @@ class SyncConfig {
     this.logLevel = LogLevel.warn,
     this.devModeOn = false,
     this.smallPackFileLimitCount = 10,
-    this.smallPackFileLimitSizeInBytes = 10_485_760,  // 10485760=10MiB
+    this.smallPackFileMergedLimitSizeInBytes = 10_485_760,  // 10485760=10MiB
   });
 
 

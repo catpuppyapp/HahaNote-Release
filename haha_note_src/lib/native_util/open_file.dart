@@ -6,10 +6,12 @@ import 'package:hahanote_app/i18n/strings.g.dart';
 import 'package:hahanote_app/native_util/common.dart' show appNativeMethodChannel;
 import 'package:hahanote_app/util/util.dart';
 
+import '../hahanote_lib_sync/app.dart';
 import '../util/fs.dart';
 
 const mimeTextPlain = "text/plain";
 
+const _TAG = "open_file.dart";
 
 class NativeOpenFile {
 
@@ -102,7 +104,12 @@ class NativeOpenFile {
       throw AppException("platform is not pc");
     }
 
-    await runCmd([Fs.getBundledEditorExePath(), "--file", path, "--config", await Fs.getEditorConfigPath()]);
+    try {
+      await runCmd([Fs.getBundledEditorExePath(), "--file", path, "--config", await Fs.getEditorConfigPath()]);
+    }catch(e, st) {
+      showMsgLong("err (17428769): $e");
+      App.logger.debug(_TAG, "open file with bundled editor error: $e\n$st");
+    }
   }
 
 }
