@@ -170,10 +170,12 @@ class RemoteConfigDataForSmb {
   Map<String, dynamic> toJson() => _$RemoteConfigDataForSmbToJson(this);
 
   String formattedUrl() {
+    // 这个展示格式用的windows的格式，处理时不需要用这个，直接用unix path路径分割符即可
     return "\\\\$host\\$share";
   }
 
   String formattedUser() {
+    // windows展示格式 "域名\用户名"
     return (domain == null || domain!.isEmpty) ? user : "$domain\\$user";
   }
 }

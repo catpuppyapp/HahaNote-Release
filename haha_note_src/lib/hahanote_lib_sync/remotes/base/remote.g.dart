@@ -30,6 +30,16 @@ Map<String, dynamic> _$SyncTaskDataRenameBatchToJson(
   SyncTaskDataRenameBatch instance,
 ) => <String, dynamic>{'items': instance.items.map((e) => e.toJson()).toList()};
 
+SyncTaskDataDeleteBatch _$SyncTaskDataDeleteBatchFromJson(
+  Map<String, dynamic> json,
+) => SyncTaskDataDeleteBatch(
+  items: (json['items'] as List<dynamic>?)?.map((e) => e as String).toList(),
+);
+
+Map<String, dynamic> _$SyncTaskDataDeleteBatchToJson(
+  SyncTaskDataDeleteBatch instance,
+) => <String, dynamic>{'items': instance.items};
+
 SyncCacheInfo _$SyncCacheInfoFromJson(Map<String, dynamic> json) =>
     SyncCacheInfo(
       ver: (json['ver'] as num?)?.toInt() ?? 1,

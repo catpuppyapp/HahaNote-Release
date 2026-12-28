@@ -20,6 +20,10 @@ SyncConfig _$SyncConfigFromJson(Map<String, dynamic> json) => SyncConfig(
   proxyPassword: json['proxyPassword'] as String? ?? "",
   logLevel: (json['logLevel'] as num?)?.toInt() ?? LogLevel.warn,
   devModeOn: json['devModeOn'] as bool? ?? false,
+  smallPackFileLimitCount:
+      (json['smallPackFileLimitCount'] as num?)?.toInt() ?? 10,
+  smallPackFileLimitSizeInBytes:
+      (json['smallPackFileLimitSizeInBytes'] as num?)?.toInt() ?? 10_485_760,
 );
 
 Map<String, dynamic> _$SyncConfigToJson(SyncConfig instance) =>
@@ -34,4 +38,6 @@ Map<String, dynamic> _$SyncConfigToJson(SyncConfig instance) =>
       'proxyPassword': instance.proxyPassword,
       'logLevel': instance.logLevel,
       'devModeOn': instance.devModeOn,
+      'smallPackFileLimitCount': instance.smallPackFileLimitCount,
+      'smallPackFileLimitSizeInBytes': instance.smallPackFileLimitSizeInBytes,
     };

@@ -63,6 +63,11 @@ class SyncConfig {
   int logLevel;
   bool devModeOn;
 
+  // 小objpack文件超过此数量则触发合并，将多个小文件整合为一个大的上传，并删除小的
+  int smallPackFileLimitCount;
+  // 合并小pack的目标size，小于此大小的pack超过 mergeSmallFilesLimit 个将触发合并
+  int smallPackFileLimitSizeInBytes;
+
   SyncConfig({
     this.dropboxSingleUploadMaxSizeInBytes = _defaultDropboxSingleUploadMaxSizeInBytes,
     // 这个不是pack file的限制大小，是整合小文件的pack file的文件大小，例如这个大小可以是32MiB，但你依然可上传80MiB的文件
@@ -76,6 +81,8 @@ class SyncConfig {
     this.proxyPassword = "",
     this.logLevel = LogLevel.warn,
     this.devModeOn = false,
+    this.smallPackFileLimitCount = 10,
+    this.smallPackFileLimitSizeInBytes = 10_485_760,  // 10485760=10MiB
   });
 
 

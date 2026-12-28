@@ -55,7 +55,7 @@ const _TAG = "repo.dart";
 // 需要考虑在什么时机执行版本升级，不过是升的一方考虑，所以日后升在说，
 // 应该在同步时，收尾阶段，改下repoinfo的版本，和其他修改了类型的数据版本（例如改了pfs表），
 // 然后走正常流程上传到syncCache就行
-const supportedRepoFormatVersions = [1];
+const supportedRepoFormatVersions = [1, 2];
 
 // status of local repo
 abstract class RepoStatusVal {
@@ -1791,6 +1791,13 @@ class Repo {
       // 这样若用户降级使用旧版，虽没不支持的格式版本的提示，但也会报错而终止同步，不至于损坏远程仓库
       // 如果用户更新app，然后新版更新了仓库版本，之后用户又降级为旧版，就会执行到这里
       throw AppException("Unsupported repo version '${repoInfo.repoFormatVersion}', please update app to latest then try again");
+    }
+
+    // 如果仓库就旧版，升级仓库格式，这里会立刻上传仓库info！不会先放 syncCache，更新后旧版不兼容的客户端立刻作废
+    final latestRepoFormatVersion = supportedRepoFormatVersions.last;
+    if(repoInfo.repoFormatVersion < latestRepoFormatVersion) {
+      repoInfo.repoFormatVersion = latestRepoFormatVersion;
+      await pushRepoInfo(repoInfo, await getContentKey(), tempDir, true);
     }
 
     // userId和当前登录的用户id不匹配（后续压缩包也会检查若id不匹配拒绝压缩和解压缩）

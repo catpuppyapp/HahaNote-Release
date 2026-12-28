@@ -124,9 +124,12 @@ class ObjPackFileStorage implements JsonByteStream {
     return await fromJsonByteStream(rawData);
   }
 
-  /// e.g. '0.pack'
   static String genPackName(int index) {
-    return "$index$packFileNameExtension";
+    // e.g. '0.pack'
+    // return "$index$packFileNameExtension";
+
+    // e.g. abckdjk192939.pack
+    return "${randomStringUnsafeButFaster(24)}$packFileNameExtension";
   }
 
   static String newContentId() {
@@ -320,6 +323,7 @@ class ObjPackFileStorage implements JsonByteStream {
   /// 会把文件存到saveTo目录下，例如saveTo等于 pushCache/willPush/files，且当前packFiles.length为12，
   /// 则新增的文件可能为 pushCache/willPush/files/12.pack
   Future<File> addPackFile(VersionOid oid, Directory saveTo, VirtualFile dataFile, String lastContentId, {PackItemType? packItemType, required int refsCount, Map<String, dynamic>? extraForPackItem}) async {
+    // 忘记为什么用索引做文件名了，傻还是懒？不过后来我决定删空pack了，所以不再用索引做名了
     final newFileName = genPackName(packFiles.length);
     final packFile = ObjPackFile(name: newFileName);
     final newPackFile = File(p.join(saveTo.absolute.path, newFileName));
@@ -368,7 +372,8 @@ class ObjPackFileStorage implements JsonByteStream {
   }
 
   /// 如果找不到，则调用add追加一个新的PackFile，否则，将数据追加到返回的条目中。
-  Future<PackFindResult> findAFileLessThanMaxLen(int fileLen, {required int packMaxLen}) async {
+  /// [findObjFromIdx] 从此索引开始查找条目，inclusive，若0，则查找整个集合。
+  Future<PackFindResult> findAFileLessThanMaxLen(int fileLen, {required int packMaxLen, int findObjFromIdx = 0}) async {
     // x 废弃，应该优先把文件添加到大小为0的pack中，而不是新建）超过大小的，单独建个pack
     // if(fileLen >= packMaxLen) {
     //   return null;
@@ -377,6 +382,10 @@ class ObjPackFileStorage implements JsonByteStream {
     // final packMaxLen = packMaxLenParam ?? getPackMaxLenFromConfig();
 
     for(final (packFileIndex, packFile) in packFiles.indexed) {
+      if(packFileIndex < findObjFromIdx) {
+        continue;
+      }
+
       if(packFile.len == 0 || (packFile.len + fileLen) <= packMaxLen) {
         return PackFindResult(packFileIndex: packFileIndex, packFile: packFile);
       }
@@ -619,6 +628,7 @@ class ObjPackFile {
   int len;
   
   /// 下载数据时，下载清单，如果本地有对应文件，验证下hash是否匹配，若匹配，不需要重新下载文件，
+  /// 实际没用这个字段
   String hash;
   
   List<ObjPackItem> items;

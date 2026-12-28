@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:convert' show utf8, jsonEncode, jsonDecode;
 import 'dart:io';
 import 'dart:typed_data';
@@ -205,6 +206,7 @@ class RemoteFileSimple {
   bool isDir;
   // 默认绝对路径
   FilePath path;
+
   RemoteFileSimple(this.isDir, this.path);
 
   @override
@@ -355,8 +357,10 @@ class RemoteDataType {
 }
 
 
+// 这些任务有可能因网络等问题中断，稍后重新执行，所以应该保证重复执行不会出错且结果相同（即保证 幂等）
 class SyncTaskType {
   static final renameBatch = "renameBatch";
+  static final deleteBatch = "deleteBatch";
 }
 
 class SyncTaskState {
@@ -391,6 +395,20 @@ class SyncTaskDataRenameBatch {
   factory SyncTaskDataRenameBatch.fromJson(Map<String, dynamic> json) => _$SyncTaskDataRenameBatchFromJson(json);
 
   Map<String, dynamic> toJson() => _$SyncTaskDataRenameBatchToJson(this);
+
+}
+
+@myJsonSerializable
+class SyncTaskDataDeleteBatch {
+  // paths
+  List<String> items;
+
+  SyncTaskDataDeleteBatch({List<String>? items})
+      : items = items ?? [];
+
+  factory SyncTaskDataDeleteBatch.fromJson(Map<String, dynamic> json) => _$SyncTaskDataDeleteBatchFromJson(json);
+
+  Map<String, dynamic> toJson() => _$SyncTaskDataDeleteBatchToJson(this);
 
 }
 
@@ -569,6 +587,12 @@ abstract class Remote implements ClosableSession {
 
   int packMaxLen = defaultPackFileMaxLenInBytes;
 
+  // 要删除的远程文件，一般是合并过后可删除的ObjPackFile的远程路径，存入这里的路径期望是用 RepoPathPlaceHolder.replacePrefixForRemote 替换过的
+  Set<String>? deletePaths;
+  // 要推送的远程文件，一般是合并过小ObjPackFile后创建的大pack文件，里面是本地路径，flushPushCache时打包一起送走即可
+  Set<String>? needPushPaths;
+
+  bool mergedSmallPacks = false;
 
 
   Future<bool> Function()? isLockRenewaling;
@@ -665,10 +689,17 @@ abstract class Remote implements ClosableSession {
     _objAddRefsCountMap = {};
 
     _objBuf = ObjBuf();
+    deletePaths = null;
+    needPushPaths = null;
+    mergedSmallPacks = false;
 
     // 初始化可能出错的变量
     Future<String> doUnsafeAct() async {
       if(commitSyncCache) {
+        if(requireFetchObjPfs) {
+          await mergeSmallObjPacks(tempDir: tempDir);
+        }
+
         // 尝试关闭上次未完成的上传会话，若不关，可能会占用用户的存储空间配额？
         // 这个没什么用，dropbox，不用关，也没关的接口，应该不会占用配额，无所谓
         await closeUnfinishedSession();
@@ -855,7 +886,6 @@ abstract class Remote implements ClosableSession {
     throwIfTaskCanceled?.call();
 
 
-    throwIfTaskCanceled?.call();
 
     if(App.devModeOn) {
       // 在处理，还没上传，需要下载pack文件
@@ -879,7 +909,10 @@ abstract class Remote implements ClosableSession {
 
 
     // 若一个都没推送，就不用提交了，否则提交
-    if(pushedPaths.isNotEmpty) {
+    // pushedPaths和deletePaths，
+    // 里面所有的路径应该都是用RepoPathPlaceHolder.replacePrefixForRemote替换过的，
+    // 使用时FilePath里isRelative传false即可，会自动转换，preHandlePath会转换，除非实现功能的函数没调用preHandlePath
+    if(pushedPaths.isNotEmpty || deletePaths?.isNotEmpty == true) {
 
       if(App.devModeOn) {
         App.logger.info(_TAG, "profile: pushing files, start: ${DateTime.now().millisecondsSinceEpoch}");
@@ -953,6 +986,10 @@ abstract class Remote implements ClosableSession {
 
   Future<void> _sessionReset() async {
     await gitPush("session_reset");
+
+    deletePaths = null;
+    needPushPaths = null;
+    mergedSmallPacks = false;
 
     objectsPfs = null;
     objPfsFindResultMap = null;
@@ -1235,6 +1272,11 @@ abstract class Remote implements ClosableSession {
     final info = SyncCacheInfo();
     info.addTask(SyncTask(type: SyncTaskType.renameBatch, data: SyncTaskDataRenameBatch(items: pushedPaths).toJson()));
 
+    // 要删除的是小obj对象文件，由于名字改成随机生成了，而且推送时现在直接新建obj了，所以不可能和rename任务的路径重复，因此无需做判断
+    if(deletePaths?.isNotEmpty == true) {
+      info.addTask(SyncTask(type: SyncTaskType.deleteBatch, data: SyncTaskDataDeleteBatch(items: deletePaths!.toList()).toJson()));
+    }
+
     // 本地的 tempDir/pushCache/willPush/syncCache/info.enc
     final file = await getFileAndMakeSureParentDirExist(
       p.join(
@@ -1356,33 +1398,26 @@ abstract class Remote implements ClosableSession {
       return;
     }
 
-
-    // 如果 syncCache/info.enc和syncCache/files目录都存在，才需要处理
-    // 列出 cache/syncCache/files 下的文件，执行rename
-    List<RemoteFile> files = await listFiles(filesDirPath);
-    // 如果syncCache/files下没文件，没什么需要移动的，直接删除缓存目录，返回
-    if(files.isEmpty) {
-      if(throwIfNonExists) {
-        throw RemoteException("commit sync cache err, no files under sync cache of remote, err code: 10510639");
-      }
-
-      await clearSyncCache(tempDir);
-
-      return;
-    }
-
-    App.logger.debug(_TAG, "#commitSyncCacheIfNeed(): ${files.length} files under remote syncCache");
+    // App.logger.debug(_TAG, "#commitSyncCacheIfNeed(): ${files.length} files under remote syncCache");
 
     final tempFile = await tempDir.createTempFile();
     await downloadToFile(remoteSyncCacheInfoPath(), tempFile, tempDir);
     final info = await SyncCacheInfo.decrypt(contentKeyData, tempFile);
 
     /// 暂时只需要重命名一个任务，也只创建这一个任务，只要文件存在，就一定有且只有这个任务，所以直接取出来即可，
-    /// 日后，如果支持更多任务，则遍例into.task，找出未完成的任务，根据type执行特定的函数处理，处理完成后标记为finished
-    List<FilePathPair>? renamePairs = SyncTaskDataRenameBatch.fromJson(info.tasks[0].data).items;
+    /// 日后，如果支持更多任务，则遍例info.task，找出未完成的任务，根据type执行特定的函数处理，处理完成后标记为finished
+    /// TODO 20261228 这个任务需要取出deleteTask
+    List<FilePathPair>? renamePairs = [];
+    Set<String> deletePaths = {};
+    for(final t in info.tasks) {
+      if(t.type == SyncTaskType.renameBatch) {
+        renamePairs.addAll(SyncTaskDataRenameBatch.fromJson(t.data).items);
+      }else if(t.type == SyncTaskType.deleteBatch) {
+        deletePaths.addAll(SyncTaskDataDeleteBatch.fromJson(t.data).items);
+      }
+    }
 
-    // should not happens
-    if(renamePairs.isEmpty) {
+    if(renamePairs.isEmpty && deletePaths.isEmpty) {
       if(throwIfNonExists) {
         throw RemoteException("commit sync cache err, no files under sync cache of remote, err code: 13823373");
       }
@@ -1392,65 +1427,89 @@ abstract class Remote implements ClosableSession {
       return;
     }
 
-    var cachedFilesNeedRenameToTargetPath = renamePairs;
-
-    // 有可能之前重命名了几个文件，然后重新同步，这个数量就可能不匹配了，正常
-    if(files.length != renamePairs.length) {
-      // 同步结束，第一次提交syncCache，这个参数才会为真，这时如果数量不匹配，应该抛异常，因为一个都还没处理，理应匹配
-      // 后续再次同步时，开启会话前提交syncCache，就不一定匹配了，因为之前的同步有可能中断，所以本次可能会数量不匹配
-      if(throwIfNonExists) {
-        throw RemoteException("commit sync cache err, files count doesn't match the sync cache info recorded, err code: 19129466");
-      }
-
-      cachedFilesNeedRenameToTargetPath = <FilePathPair>[];
-
-      final namesMap = <String, FilePathPair>{};
-      for(final pair in renamePairs) {
-        // 左边的文件名，不该重复，用其做key，检测这个待移动的文件清单，是否有错误记录（重复记录）
-        final fileName = p.basename(pair.left.toUnixPathStr());
-        if(namesMap[fileName] != null) {
-          // 一个源路径（或目标路径，不过这里只检测源路径）只应该出现1次，如果出现多次，说明哪里不对，不过出现两次其实也没什么关系吧？
-          throw RemoteException("commit sync cache err, path repeated: '$fileName', err code: 10672399");
-        }
-
-        namesMap[fileName] = pair;
-      }
-
-      // help free mem?
-      renamePairs = null;
-
-      // 遍历renamePair，取出所有在 syncCache/files 仍存在的路径，执行批量重命名
-      for(final f in files) {
-        final pathPair = namesMap[f.name];
-        if(pathPair != null) {
-          cachedFilesNeedRenameToTargetPath.add(pathPair);
-        }
-      }
+    // 删除条目
+    if(deletePaths.isNotEmpty) {
+      await deleteBatch(deletePaths.map((item) => RemoteFileSimple(false, FilePath.fromString(item))).toList());
     }
 
-    // 没有需要移动的文件，则删除缓存目录
-    if(cachedFilesNeedRenameToTargetPath.isEmpty) {
-      if(throwIfNonExists) {
-        throw RemoteException("commit sync cache err, no files under sync cache of remote, err code: 17311522");
-      }
-
-      await clearSyncCache(tempDir);
-
-      return;
-    }
-
-    // files下所有文件都应该被重命名，如果数量和实际需要重命名的不匹配，说明里面有别的东西或者用户修改过，放弃操作
-    // 比如files有上次残留的文件，和这次的文件混了（其实不可能发生，除非exists函数检测不可靠），这时有可能文件数量不对，最好还是不要提交为妙
-    if(cachedFilesNeedRenameToTargetPath.length != files.length) {
-      throw RemoteException("commit sync cache err, have ${files.length} files under sync cache files dir, but only have ${cachedFilesNeedRenameToTargetPath.length} files need to rename, err code: 16549529");
-    }
-
-    // 重命名文件
-    await renameBatch(cachedFilesNeedRenameToTargetPath);
-
+    // 重命名条目
+    // 如果 syncCache/info.enc和syncCache/files目录都存在，才需要处理
+    // 列出 cache/syncCache/files 下的文件，执行rename
+    // 如果syncCache/files下没文件，没什么需要移动的，直接删除缓存目录，返回
     Map<String, FilePathPair> expectedMoved = {};
-    for(final needRenameFile in cachedFilesNeedRenameToTargetPath) {
-      expectedMoved[needRenameFile.left.name()] = needRenameFile;
+    if(renamePairs.isNotEmpty) {
+      List<RemoteFile> files = await listFiles(filesDirPath);
+      if(files.isEmpty) {
+        if(throwIfNonExists) {
+          throw RemoteException("commit sync cache err, no files under sync cache of remote, err code: 10510639");
+        }
+
+        await clearSyncCache(tempDir);
+
+        return;
+      }
+
+
+
+      var cachedFilesNeedRenameToTargetPath = renamePairs;
+
+      // 有可能之前重命名了几个文件，然后重新同步，这个数量就可能不匹配了，正常
+      if(files.length != renamePairs.length) {
+        // 同步结束，第一次提交syncCache，这个参数才会为真，这时如果数量不匹配，应该抛异常，因为一个都还没处理，理应匹配
+        // 后续再次同步时，开启会话前提交syncCache，就不一定匹配了，因为之前的同步有可能中断，所以本次可能会数量不匹配
+        if(throwIfNonExists) {
+          throw RemoteException("commit sync cache err, files count doesn't match the sync cache info recorded, err code: 19129466");
+        }
+
+        cachedFilesNeedRenameToTargetPath = <FilePathPair>[];
+
+        final namesMap = <String, FilePathPair>{};
+        for(final pair in renamePairs) {
+          // 左边的文件名，不该重复，用其做key，检测这个待移动的文件清单，是否有错误记录（重复记录）
+          final fileName = p.basename(pair.left.toUnixPathStr());
+          if(namesMap[fileName] != null) {
+            // 一个源路径（或目标路径，不过这里只检测源路径）只应该出现1次，如果出现多次，说明哪里不对，不过出现两次其实也没什么关系吧？
+            throw RemoteException("commit sync cache err, path repeated: '$fileName', err code: 10672399");
+          }
+
+          namesMap[fileName] = pair;
+        }
+
+        // help free mem?
+        renamePairs = null;
+
+        // 遍历renamePair，取出所有在 syncCache/files 仍存在的路径，执行批量重命名
+        for(final f in files) {
+          final pathPair = namesMap[f.name];
+          if(pathPair != null) {
+            cachedFilesNeedRenameToTargetPath.add(pathPair);
+          }
+        }
+      }
+
+      // 没有需要移动的文件，则删除缓存目录
+      if(cachedFilesNeedRenameToTargetPath.isEmpty) {
+        if(throwIfNonExists) {
+          throw RemoteException("commit sync cache err, no files under sync cache of remote, err code: 17311522");
+        }
+
+        await clearSyncCache(tempDir);
+
+        return;
+      }
+
+      // files下所有文件都应该被重命名，如果数量和实际需要重命名的不匹配，说明里面有别的东西或者用户修改过，放弃操作
+      // 比如files有上次残留的文件，和这次的文件混了（其实不可能发生，除非exists函数检测不可靠），这时有可能文件数量不对，最好还是不要提交为妙
+      if(cachedFilesNeedRenameToTargetPath.length != files.length) {
+        throw RemoteException("commit sync cache err, have ${files.length} files under sync cache files dir, but only have ${cachedFilesNeedRenameToTargetPath.length} files need to rename, err code: 16549529");
+      }
+
+      // 重命名文件
+      await renameBatch(cachedFilesNeedRenameToTargetPath);
+
+      for(final needRenameFile in cachedFilesNeedRenameToTargetPath) {
+        expectedMoved[needRenameFile.left.name()] = needRenameFile;
+      }
     }
 
     // 清缓存目录
@@ -1510,6 +1569,11 @@ abstract class Remote implements ClosableSession {
 
       // 移动需要移动的文件
       await renameBatch(pushedPaths);
+
+      // 删需要删的文件
+      if(deletePaths?.isNotEmpty == true) {
+        await deleteBatch(deletePaths!.map((item) => RemoteFileSimple(false, FilePath.fromString(item))).toList());
+      }
     }finally {
       // 这里提交的是远程的sync cache，本地的是不需要git push的
       await gitPush("commit_sync_cache_for_push");
@@ -1868,6 +1932,8 @@ abstract class Remote implements ClosableSession {
     // 这时startsWith check是无效的，只能依靠isRelative判断是否是相对路径
     if(path.isRelative) {
       final fullPath = path.copy().prepend(basePath.toUnixPathStr());
+      // 不是，这有意义吗？好像，如果追加了basePath前缀，必然判断是假，所以无论是否restore，结果应该都一样啊？啊？
+      // 不过这种情况下就算调用了结果也不会变，所以其实没影响，懒得测试了，先这样吧
       path2 = RepoPathPlaceHolder.restorePrefixForRemote(this, fullPath);
     }else {
       path2 = RepoPathPlaceHolder.restorePrefixForRemote(this, path);
@@ -2392,6 +2458,15 @@ abstract class Remote implements ClosableSession {
   }
 
   Future<File> downloadPackFileToFetchCacheIfNeeded(RemoteDataType pfsType, PackFindResult findResult, TempDir tempDir) async {
+    // 如果进行过小文件合并，objpfs已经改变了，和远程的pack文件列表不匹配了，这时，需要先从本地的pushCache目录查找对应的pfs文件
+    if(mergedSmallPacks) {
+      final packFile = File(p.join((await getPfsSaveDirForPush(pfsType, tempDir)).absolute.path, findResult.packFile!.name));
+      if(await packFile.exists()) {
+        return packFile;
+      }
+    }
+
+    // 从fetchCache查找
     final targetFile = await getPackFileByNameFromFetchCache(findResult.packFile!.name, pfsType, tempDir);
 
     // 由于同一个session下，只有提交时才会上传，上传前会把.pack文件拷贝到pushCache/willPush/files|objects|msg/N.pack，
@@ -2744,6 +2819,7 @@ abstract class Remote implements ClosableSession {
   Future<Set<String>> _mergeObjBufToPack(
     RemoteDataType pfsType,
     TempDir tempDir, {
+    required int findObjFromIdx,
     bool force = false,  // 原本是用来检查如果此值为真且类型是不可变则覆盖式上传的，但后来弃用了此机制，若是不可变类型，一律不覆盖上传
     required ThrowIfInterrupted? throwIfTaskCanceled,
   }) async {
@@ -2809,7 +2885,7 @@ abstract class Remote implements ClosableSession {
 
       // 需要上传
       // TODO 20261228: 修改逻辑，不需要找了，本地直接合并，封包，追加到pfs即可
-      final packFileFindResult = await pfs.findAFileLessThanMaxLen(dataFileLen, packMaxLen: packMaxLen);
+      final packFileFindResult = await pfs.findAFileLessThanMaxLen(dataFileLen, packMaxLen: packMaxLen, findObjFromIdx: findObjFromIdx);
       final File packFile;
 
       throwIfTaskCanceled?.call();
@@ -2851,6 +2927,7 @@ abstract class Remote implements ClosableSession {
   Future<Set<String>> _mergeFileToPack(
     RemoteDataType pfsType,
     TempDir tempDir, {
+    required int findObjFromIdx,
     bool force = false,
     required ThrowIfInterrupted? throwIfTaskCanceled,
   }) async {
@@ -2938,7 +3015,7 @@ abstract class Remote implements ClosableSession {
 
       // 需要上传
       // TODO 20261228: 修改逻辑，不需要找了，本地直接合并，封包，追加到pfs即可
-      final packFileFindResult = await pfs.findAFileLessThanMaxLen(dataFileLen, packMaxLen: packMaxLen);
+      final packFileFindResult = await pfs.findAFileLessThanMaxLen(dataFileLen, packMaxLen: packMaxLen, findObjFromIdx: findObjFromIdx);
       final File packFile;
 
       throwIfTaskCanceled?.call();
@@ -3357,10 +3434,13 @@ abstract class Remote implements ClosableSession {
     // 这时file pair左边是远程临时目录下的文件路径，右边是正式路径，
     // 这样搞是为了避免部分上传成功，部分失败，导致数据有误
 
+    // 上传时，一率直接新增，所以从当前pfs表最后一个元素开始查找，这样可以确保不会追加元素到旧obj，也就不需要下载旧obj
+    final findObjFromIdx = objectsPfs!.packFiles.length;
     final objPacksWillPushFromObjBuf = await _mergeObjBufToPack(
       RemoteDataType.objectsPfs,
       tempDir,
       force: force,
+      findObjFromIdx: findObjFromIdx,
       throwIfTaskCanceled: throwIfTaskCanceled
     );
 
@@ -3371,6 +3451,7 @@ abstract class Remote implements ClosableSession {
       RemoteDataType.objectsPfs,
       tempDir,
       force: force,
+      findObjFromIdx: findObjFromIdx,
       throwIfTaskCanceled: throwIfTaskCanceled
     );
 
@@ -3384,6 +3465,10 @@ abstract class Remote implements ClosableSession {
     objPacksWillPushFromObjBuf.clear();
     objPacksWillPush.addAll(packFilesWhichDeletedItemsNeedPush);
     packFilesWhichDeletedItemsNeedPush.clear();
+    if(needPushPaths != null) {
+      objPacksWillPush.addAll(needPushPaths!);
+      needPushPaths!.clear();
+    }
 
     throwIfTaskCanceled?.call();
 
@@ -4439,5 +4524,83 @@ abstract class Remote implements ClosableSession {
   /// should call this method in finally where called `remote.doInit()`
   /// [caller] used for debug
   Future<void> closeStoreClient({String caller = ""}) async {}
+
+  Future<void> mergeSmallObjPacks({required TempDir tempDir}) async {
+    if(objectsPfs == null) {
+      App.logger.debug(_TAG, "skipped merge small objs, due to objectsPfs is null");
+      return;
+    }
+
+    final pfs = objectsPfs!;
+    //索引倒序排列，这样从数组删除元素时，不影响前面的元素位置，以免搞错对象
+    final smallObjFiles = SplayTreeSet<PackFindResult>((a, b) => b.packFileIndex.compareTo(a.packFileIndex));
+    final syncConfig = SyncConfig.getConfig();
+    final limitSize = syncConfig.smallPackFileLimitSizeInBytes;
+    final limitCount = syncConfig.smallPackFileLimitCount;
+
+    await pfs.forEachPackItem(
+      (storage, packFileIndex, packFile, packItemIndex, packItem) async {
+        if(packFile == null || packItem == null) {
+          return true;
+        }
+
+        if(packFile.len < limitSize) {
+          smallObjFiles.add(PackFindResult(packFileIndex: packFileIndex, packFile: packFile, packItemIndex: packItemIndex, packItem: packItem));
+        }
+
+        // continue foreach
+        return true;
+      }
+    );
+
+    if(smallObjFiles.length < limitCount) {
+      return;
+    }
+
+    // merge small packs
+    final pfsType = RemoteDataType.objectsPfs;
+    final pfsSaveDir = await getPfsSaveDirForPush(pfsType, tempDir);
+    final pfsPath = remoteObjectsPfsPath();
+    if(deletePaths == null) {
+      deletePaths = {};
+    }
+
+    if(needPushPaths == null) {
+      needPushPaths = {};
+    }
+
+    File? newPackFile;
+    ObjPackFile? newObjPackFile;
+    for(final spf in smallObjFiles) {
+      final tempDownloadedFile = await tempDir.createTempFile();
+      final remotePath = pfsPath.copyThenRename(spf.packFile!.name);
+      await downloadToFile(remotePath, tempDownloadedFile, tempDir);
+      pfs.packFiles.removeAt(spf.packFileIndex);
+      deletePaths!.add(RepoPathPlaceHolder.replacePrefixForRemote(this, remotePath).toUnixPathStr());
+      if(newObjPackFile == null || newObjPackFile.len > syncConfig.smallPackFileLimitSizeInBytes) {
+        final newFileName = ObjPackFileStorage.genPackName(spf.packFile!.len);
+        newPackFile = File(p.join(pfsSaveDir.absolute.path, newFileName));
+        needPushPaths!.add(newPackFile.absolute.path);
+        await tempDownloadedFile.rename(newPackFile.absolute.path);
+        newObjPackFile = ObjPackFile(name: newFileName);
+        newObjPackFile.len = spf.packFile!.len;
+        newObjPackFile.hash = spf.packFile!.hash;
+        newObjPackFile.items = spf.packFile!.items;
+        pfs.packFiles.add(newObjPackFile);
+      }else {
+        await appendStreamToFile(newPackFile!, tempDownloadedFile.openRead(packFileMagic.length));
+        final offsetForAppendedItem = newObjPackFile!.len;
+        newObjPackFile.len += spf.packFile!.len;
+        for(final item in spf.packFile!.items) {
+          item.offset += offsetForAppendedItem;
+          newObjPackFile.items.add(item);
+        }
+      }
+    }
+
+    mergedSmallPacks = true;
+
+    pfs.updateContentId(lastObjectsPfsContentId);
+  }
 
 }
