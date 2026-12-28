@@ -16,13 +16,13 @@ import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { stat } from "@tauri-apps/plugin-fs";
 import { oneDark } from "@codemirror/theme-one-dark";
-import { LogicalSize } from "@tauri-apps/api/dpi";
 import { open } from "@tauri-apps/plugin-shell";
 import { dirname, resolve } from "@tauri-apps/api/path";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { initLanguage, supportedLanguagesAndAuto, detectLanguage } from "./i18n.js";
+import { supportedLanguagesAndAuto, detectLanguage } from "./i18n.js";
 import { getName } from '@tauri-apps/api/app'
 import { keymap } from '@codemirror/view';
+import { initAfterConfigReady } from './util/initUtil.js'
 
 
 const args = await invoke('get_launch_args')
@@ -33,15 +33,12 @@ currentOpenedFilePath.value = filePath;
 
 const argConfigPath = args.config;
 configPath.value = await resolve(argConfigPath);
-await config.load();
 
 console.log("filePath:", filePath)
 console.log("configPath:", configPath.value)
 
-// 配置文件加载完毕后，App创建前，更新下语言，不然有的字符串依然使用i18n init时的语言
-// await i18n.changeLanguage(config.language || detectLanguage());
-await initLanguage();
-
+await config.load();
+await initAfterConfigReady();
 
 const filePathArr = filePath.split(/[\\/]/);
 const filename = filePathArr[filePathArr.length - 1];
@@ -50,11 +47,13 @@ const fileParentName = filePathArr[filePathArr.length - 2];
 // e.g. abc.txt (parentDirName) - AppName
 await getCurrentWindow().setTitle(`${filename} (${fileParentName}) - ${await getName()}`);
 
+
 const shortcutKeyPreviewVisible = "Ctrl+Alt+P"
 
 marked.setOptions({
   breaks: true,
   gfm: true,
+  // 用highlight.js，所以不用设这个，ai说的，我没测
   highlight: undefined,
 });
 
@@ -193,24 +192,6 @@ export default function App() {
   useEffect(() => {
     getCurrentWindow().setTheme(theme);
     document.documentElement.setAttribute("app-theme", theme);
-  }, []);
-
-  useEffect(() => {
-    const restoreWindow = async () => {
-      const win = getCurrentWindow();
-
-      if (config.width && config.height) {
-        await win.setSize(
-          new LogicalSize(config.width, config.height)
-        );
-      }
-
-      if (config.maximized) {
-        await win.maximize();
-      }
-    };
-
-    restoreWindow();
   }, []);
 
 

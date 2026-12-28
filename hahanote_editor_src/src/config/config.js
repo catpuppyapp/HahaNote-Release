@@ -21,8 +21,8 @@ class Config {
         this.previewVisible = false
 
         // window
-        this.width = 1280
-        this.height = 720
+        this.width = 800
+        this.height = 600
         this.maximized = false
 
         /**
