@@ -111,6 +111,8 @@ export default function App() {
   const [wordWrap, setWordWrap] = useState(config.wordWrap ?? true);
   const [previewVisible, setPreviewVisible] = useState(config.previewVisible ?? true);
   const [html, setHtml] = useState("");
+  const [charCount, setCharCount] = useState(0);
+  const [selectedCharCount, setSelectedCharCount] = useState(0);
 
   // 若不用ref，闭包会捕获值，导致检测不到最新值
   const [dirty, setDirtyState] = useState(false);
@@ -328,13 +330,22 @@ export default function App() {
                 : syntaxHighlighting(defaultHighlightStyle)
             ),
             EditorView.updateListener.of((update) => {
-              if (contentLoaded.current && update.docChanged) {
+              if (!contentLoaded.current) {
+                return;
+              }
+
+              if (update.docChanged) {
                 const text = update.state.doc.toString();
 
                 contentRef.current = text;
                 setContent(text);
                 setDirty(true);
+
+                setCharCount(text.length);
               }
+
+              const selection = update.state.selection.main;
+              setSelectedCharCount(selection.to - selection.from);
             }),
           ],
           parent: editorRef.current,
@@ -464,6 +475,8 @@ export default function App() {
       restorePos();
 
       await updateFileInfoRef();
+
+      setCharCount(text.length);
 
       contentLoaded.current = true;
     } catch (error) {
@@ -1022,8 +1035,11 @@ export default function App() {
       </main>
 
       <footer className="statusbar">
-        {/* 这个span是为了占位，方便左右水平布局 */}
-        <span></span>
+        <span>
+          {selectedCharCount > 0
+            ? `${selectedCharCount}/${charCount}`
+            : charCount}
+        </span>
 
         <div className="language-container">
           <span
