@@ -22,8 +22,9 @@ SyncConfig _$SyncConfigFromJson(Map<String, dynamic> json) => SyncConfig(
   devModeOn: json['devModeOn'] as bool? ?? false,
   smallPackFileLimitCount:
       (json['smallPackFileLimitCount'] as num?)?.toInt() ?? 10,
-  smallPackFileLimitSizeInBytes:
-      (json['smallPackFileLimitSizeInBytes'] as num?)?.toInt() ?? 10_485_760,
+  smallPackFileMergedLimitSizeInBytes:
+      (json['smallPackFileMergedLimitSizeInBytes'] as num?)?.toInt() ??
+      10_485_760,
 );
 
 Map<String, dynamic> _$SyncConfigToJson(SyncConfig instance) =>
@@ -39,5 +40,6 @@ Map<String, dynamic> _$SyncConfigToJson(SyncConfig instance) =>
       'logLevel': instance.logLevel,
       'devModeOn': instance.devModeOn,
       'smallPackFileLimitCount': instance.smallPackFileLimitCount,
-      'smallPackFileLimitSizeInBytes': instance.smallPackFileLimitSizeInBytes,
+      'smallPackFileMergedLimitSizeInBytes':
+          instance.smallPackFileMergedLimitSizeInBytes,
     };
