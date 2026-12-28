@@ -69,8 +69,8 @@ class AppConfig {
     this.editorPreviewEnabled = false,
     this.editorSoftWrapEnabled = false,  // large file may take performance issue if enabled
     this.editorLineNumEnabled = false,
-    this.windowWidth = 800,
-    this.windowHeight = 600,
+    this.windowWidth = 1000,
+    this.windowHeight = 700,
     this.windowMaximized = false,
     this.displayMode = DisplayMode.auto,
     this.openAfterCreatingTheFile = true,
