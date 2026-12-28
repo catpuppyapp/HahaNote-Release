@@ -1,3 +1,4 @@
+import 'package:flutter_single_instance/flutter_single_instance.dart';
 import 'package:hahanote_app/config/app_config.dart';
 import 'package:hahanote_app/util/util.dart';
 import 'package:flutter/widgets.dart';
@@ -31,6 +32,7 @@ class AppLayoutObserver extends WidgetsBindingObserver {
     // 如果是pc则保存窗口尺寸，若是手机之类的，可能只是旋转了屏幕，不必保存窗口尺寸，保存也没用
     if(isPcPlatform()) {
       AppConfig.update((it) async {
+        it.windowMaximized = await windowManager.isMaximized();
         it.windowWidth = size.width;
         it.windowHeight = size.height;
       });

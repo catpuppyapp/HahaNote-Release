@@ -49,6 +49,7 @@ class AppConfig {
   bool editorLineNumEnabled;
   double windowWidth;
   double windowHeight;
+  bool windowMaximized;
   int displayMode;
 
   AppConfig({
@@ -68,8 +69,9 @@ class AppConfig {
     this.editorPreviewEnabled = false,
     this.editorSoftWrapEnabled = false,  // large file may take performance issue if enabled
     this.editorLineNumEnabled = false,
-    this.windowWidth = 1280,
-    this.windowHeight = 720,
+    this.windowWidth = 800,
+    this.windowHeight = 600,
+    this.windowMaximized = false,
     this.displayMode = DisplayMode.auto,
     this.openAfterCreatingTheFile = true,
     this.openAfterCreatingTheFolder = true,

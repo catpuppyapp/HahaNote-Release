@@ -22,8 +22,9 @@ AppConfig _$AppConfigFromJson(Map<String, dynamic> json) => AppConfig(
   editorPreviewEnabled: json['editorPreviewEnabled'] as bool? ?? false,
   editorSoftWrapEnabled: json['editorSoftWrapEnabled'] as bool? ?? false,
   editorLineNumEnabled: json['editorLineNumEnabled'] as bool? ?? false,
-  windowWidth: (json['windowWidth'] as num?)?.toDouble() ?? 1280,
-  windowHeight: (json['windowHeight'] as num?)?.toDouble() ?? 720,
+  windowWidth: (json['windowWidth'] as num?)?.toDouble() ?? 800,
+  windowHeight: (json['windowHeight'] as num?)?.toDouble() ?? 600,
+  windowMaximized: json['windowMaximized'] as bool? ?? false,
   displayMode: (json['displayMode'] as num?)?.toInt() ?? DisplayMode.auto,
   openAfterCreatingTheFile: json['openAfterCreatingTheFile'] as bool? ?? true,
   openAfterCreatingTheFolder:
@@ -48,5 +49,6 @@ Map<String, dynamic> _$AppConfigToJson(AppConfig instance) => <String, dynamic>{
   'editorLineNumEnabled': instance.editorLineNumEnabled,
   'windowWidth': instance.windowWidth,
   'windowHeight': instance.windowHeight,
+  'windowMaximized': instance.windowMaximized,
   'displayMode': instance.displayMode,
 };

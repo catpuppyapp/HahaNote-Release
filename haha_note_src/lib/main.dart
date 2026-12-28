@@ -82,6 +82,7 @@ import 'util/localized_text.dart';
 import 'widget/my_svg.dart';
 import 'widget/repo_options_dialog.dart';
 
+
 const _TAG = "main.dart";
 
 //代码里面引用的话，引用这个
@@ -222,8 +223,9 @@ Future<void> initWindow() async {
 
   landscapeLayoutInited = true;
 
-  double width = AppConfig.getConfig().windowWidth;
-  double height = AppConfig.getConfig().windowHeight;
+  final config = AppConfig.getConfig();
+  double width = config.windowWidth;
+  double height = config.windowHeight;
   final deviceMinSize = getDeviceMinSize();
   if(deviceMinSize != null) {
     width = min(deviceMinSize.width, width);
@@ -244,9 +246,12 @@ Future<void> initWindow() async {
     titleBarStyle: TitleBarStyle.normal,
   );
 
-  windowManager.waitUntilReadyToShow(windowOptions, () async {
+  await windowManager.waitUntilReadyToShow(windowOptions, () async {
+    if(config.windowMaximized) {
+      await windowManager.maximize();
+    }
+
     await windowManager.show();
-    await windowManager.focus();
   });
 }
 
