@@ -3705,6 +3705,28 @@ abstract class Remote implements ClosableSession {
       }
     }
 
+    final repoInfoEncFile = File(p.join((await tempDir.pushCacheWillPushDir()).absolute.path, Repo.repoInfoFileName));
+    if(await repoInfoEncFile.exists()) {
+      // tempDir/pushCache/willPush/repoInfo.enc
+      uploadTasks.add(() =>
+          uploadFileToSyncCache(
+              repoInfoEncFile,
+              tempNamePrefix: "${Repo.repoInfoFileName}_",
+              onFinish: (tempPath) async {
+                throwIfTaskCanceled?.call();
+
+                final pathPair = FilePathPair();
+                pathPair.left = tempPath;
+                pathPair.right = RepoPathPlaceHolder.replacePrefixForRemote(
+                    this,
+                    getRemoteRepoInfoPath()
+                );
+                pushedPaths.add(pathPair);
+              }
+          )
+      );
+    }
+
 
     // 将来改成上传ignore文件
     // if(lastIndexContentId != index!.contentId) {

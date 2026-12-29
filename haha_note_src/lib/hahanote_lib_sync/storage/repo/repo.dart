@@ -1826,11 +1826,11 @@ class Repo {
       throw AppException("Unsupported repo version '${repoInfo.repoFormatVersion}', please update app to latest then try again");
     }
 
-    // 如果仓库就旧版，升级仓库格式，这里会立刻上传仓库info！不会先放 syncCache，更新后旧版不兼容的客户端立刻作废
+    // 如果仓库是旧版，升级仓库格式，这里会立刻上传仓库info！不会先放 syncCache，更新后旧版不兼容的客户端立刻作废
     final latestRepoFormatVersion = supportedRepoFormatVersions.last;
     if(repoInfo.repoFormatVersion < latestRepoFormatVersion) {
       repoInfo.repoFormatVersion = latestRepoFormatVersion;
-      await pushRepoInfo(repoInfo, await getContentKey(), tempDir, true);
+      await _writeRepoInfoToSyncCacheAndWillPushDir(repoInfo, contentKeyData, tempDir);
     }
 
     // userId和当前登录的用户id不匹配（后续压缩包也会检查若id不匹配拒绝压缩和解压缩）
@@ -1865,7 +1865,34 @@ class Repo {
     return SyncHistoryPair(remote: remoteSyncHistory, local: localSyncHistory, changes: changes);
   }
 
+  /// 把 repoInfo，写入到本地 cache/syncCache/repoInfo.enc （稍后会移动到本地dataDir/remote 目录）
+  /// 和 tempDir/pushCache/willPush/repoInfo.enc （稍后会推送到远程）
+  /// 不会修改传入的 repoInfo
+  Future<void> _writeRepoInfoToSyncCacheAndWillPushDir(
+    final RepoInfo repoInfo,
+    final KeyData contentKeyData,
+    final TempDir tempDir,
+  ) async {
+    final encryptedData = await EncryptedData.compressThenEncrypt(repoInfo.toJsonByteStream(), contentKeyData);
+    final tempFile = await tempDir.createTempFile();
+    await writeStreamToFile(tempFile, encryptedData.toByteStream());
+    final localSyncCacheDirPath = getSyncCacheDirPath();
 
+    // 把 repoInfo.enc 拷贝到本地 syncCache/repoInfo.enc，然后提交本地syncCache时会被数据拷贝到本地remoteDataDir
+    final pathInSyncCache = p.join(localSyncCacheDirPath, repoInfoFileName);
+    final fileInSyncCache = await getFileAndMakeSureParentDirExist(pathInSyncCache);
+    await tempFile.rename(pathInSyncCache);
+    await fileInSyncCache.copy(p.join((await tempDir.pushCacheWillPushDir()).absolute.path, repoInfoFileName));
+
+
+    // 如果是debug模式，输出明文到本地
+    if(App.devModeOn) {
+      // dataDir/debug/repoInfo.enc.json
+      final fileInDebugDir = await getFileAndMakeSureParentDirExist(p.join(getRepoDebugDirPath(), "$repoInfoFileName.json"));
+      await writeStreamToFile(fileInDebugDir, repoInfo.toJsonByteStream());
+    }
+
+  }
 
   /// 把syncHistory，写入到本地 cache/syncCache/syncHistory.enc （稍后会移动到本地dataDir/remote 目录）
   /// 和 tempDir/pushCache/willPush/syncHistory.enc （稍后会推送到远程）
@@ -2126,6 +2153,12 @@ class Repo {
     final syncHistoryFile = File(p.join(syncCacheDirPath, syncHistoryFileName));
     if(await syncHistoryFile.exists()) {
       await syncHistoryFile.rename(getSyncHistoryPath());
+    }
+
+    // 覆盖repoInfo
+    final repoInfoFile = File(p.join(syncCacheDirPath, repoInfoFileName));
+    if(await repoInfoFile.exists()) {
+      await repoInfoFile.rename(getRepoInfoPath());
     }
 
 
@@ -2487,17 +2520,17 @@ class Repo {
 
     await remote.uploadFile(remoteRepoInfoPath, tempFile);
 
+    if(App.devModeOn) {
+      final file = await getFileAndMakeSureParentDirExist(p.join(getRepoDebugDirPath(), "$repoInfoFileName.json"));
+      await writeStreamToFile(file, repoInfo.toJsonByteStream());
+    }
+
     if(moveToLocalRemote) {
       final localRemoteRepoInfo = File(getRepoInfoPath());
       await tempFile.rename(localRemoteRepoInfo.absolute.path);
       return localRemoteRepoInfo;
     }
 
-    if(App.devModeOn) {
-      final file = await getFileAndMakeSureParentDirExist(p.join(getRepoDebugDirPath(), "$repoInfoFileName.json"));
-      await writeStreamToFile(file, repoInfo.toJsonByteStream());
-    }
-    
     return tempFile;
   }
 
@@ -2524,6 +2557,7 @@ class Repo {
   }
 
   // 返回下载后的文件路径
+  // 仅当 moveToRemoteDataDir 为真才移动到本地remoteDataDir里对应位置，否则存到临时目录下的临时文件
   Future<File> downloadRepoInfo(TempDir tempDir, {bool moveToRemoteDataDir = false}) async {
     return await downloadFile(remote.getRemoteRepoInfoPath(), getRepoInfoPath(), tempDir, moveToRemoteDataDir: moveToRemoteDataDir);
   }
@@ -2532,6 +2566,7 @@ class Repo {
     return await downloadFile(remote.getRemoteSyncHistoryPath(), getSyncHistoryPath(), tempDir, moveToRemoteDataDir: moveToRemoteDataDir);
   }
 
+  // 若 moveToRemoteDataDir 为真，下载后移动到 localPath，否则在临时目录
   Future<File> downloadFile(FilePath remotePath, String localPath, TempDir tempDir, {bool moveToRemoteDataDir = false}) async {
     final tempFile = await tempDir.createTempFile();
     await remote.downloadToFile(remotePath, tempFile, tempDir);
