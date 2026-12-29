@@ -389,6 +389,10 @@ abstract class Fs {
     return await _getAppDataDirPathInApplicationDocumentsDir();
   }
 
+  static Future<String> getAppConfigPath() async {
+    return p.join(await getAppDataDirPath(), "app_config.json");
+  }
+
   static Future<String> getEditorConfigPath() async {
     return p.join(await getAppDataDirPath(), "editor", "editor_config.json");
   }
