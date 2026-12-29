@@ -1723,19 +1723,13 @@ class Repo {
         remoteFilesCount: remoteFilesCount
       );
 
-        // 拷贝files map到filesBak目录
-      if(newSyncHistoryNodeOid != null && newSyncHistoryNodeOid.isNotEmpty) {
-        // 这个是files.map的备份，若无下次使用时会从远程下载，所以就算这里出错也没什么影响
-        try {
-          final tempFile = await tempDir.createTempFile();
-          await File(getFilesMapFilePath(remoteDataDirPath)).copy(tempFile.absolute.path);
-          final targetPath = genLocalFilesBakPath(newSyncHistoryNodeOid);
-          await getFileAndMakeSureParentDirExist(targetPath);
-          await tempFile.rename(targetPath);
-        }catch(e, st) {
-          App.logger.warn(_TAG, "sync success but backup files map to local failed: $e\n$st");
-        }
-      }
+        // 拷贝files map到filesBak目录，然后移除syncHistory里没有的files map文件
+      await backupThenRemoveUnusedFilesMapInLocal(
+        newSyncHistoryNodeOid: newSyncHistoryNodeOid,
+        remoteDataDirPath: remoteDataDirPath,
+        remoteSyncHistory: remoteSyncHistory,
+        tempDir: tempDir,
+      );
 
       return syncResult;
     }catch(e, st) {
@@ -1761,6 +1755,45 @@ class Repo {
     }finally {
       await updateLastSyncInfo(lastSyncInfo, tempDir);
       await tempDir.clean();
+    }
+  }
+
+  // 拷贝files map到filesBak目录，然后移除syncHistory里没有的files map文件
+  Future<void> backupThenRemoveUnusedFilesMapInLocal({
+    required String? newSyncHistoryNodeOid,
+    required String remoteDataDirPath,
+    required SyncHistory remoteSyncHistory,
+    required TempDir tempDir,
+  }) async {
+    bool backupDone = false;
+    if(newSyncHistoryNodeOid != null && newSyncHistoryNodeOid.isNotEmpty) {
+      // 这个是files.map的备份，若无下次使用时会从远程下载，所以就算这里出错也没什么影响
+      try {
+        // copy file map to bak dir
+        final tempFile = await tempDir.createTempFile();
+        await File(getFilesMapFilePath(remoteDataDirPath)).copy(tempFile.absolute.path);
+        final targetPath = genLocalFilesBakPath(newSyncHistoryNodeOid);
+        await getFileAndMakeSureParentDirExist(targetPath);
+        await tempFile.rename(targetPath);
+
+        backupDone = true;
+
+        // remove unused file map files
+        final nodeOids = remoteSyncHistory.history.map((it) => it.oid.toString()).toSet();
+        await for(final file in File(targetPath).parent.list(recursive: false, followLinks: false)) {
+          if(!nodeOids.contains(Remote.getOidFromFilesMapFileName(p.basename(file.path)))) {
+            // 若recursive false,即使是文件也可能删除失败，可能是dart bug，不知道新版dart有无修复
+            await file.delete(recursive: true);
+          }
+        }
+      }catch(e, st) {
+        // 这个问题不大，警告日志就行，不用告知用户
+        if(backupDone) {
+          App.logger.warn(_TAG, "remove local unused files map failed: $e\n$st");
+        }else {
+          App.logger.warn(_TAG, "backup files map to local failed: $e\n$st");
+        }
+      }
     }
   }
 

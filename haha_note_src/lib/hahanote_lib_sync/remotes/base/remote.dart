@@ -3,6 +3,7 @@ import 'dart:convert' show utf8, jsonEncode, jsonDecode;
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:characters/characters.dart';
 import 'package:dart_smb2/dart_smb2.dart';
 import 'package:hahanote_app/hahanote_lib_sync/app.dart';
 import 'package:hahanote_app/hahanote_lib_sync/app_key.dart';
@@ -2259,6 +2260,20 @@ abstract class Remote implements ClosableSession {
   // e.g. oid.files.map.enc
   static String genFilesMapNameByOid(String oid) {
     return "$oid.$filesMapFileName";
+  }
+
+  // 文件名参见 genFilesMapNameByOid
+  static String getOidFromFilesMapFileName(String fileName) {
+    StringBuffer sb = StringBuffer();
+    for(final c in fileName.characters) {
+      if(c == ".") {
+        break;
+      }else {
+        sb.write(c);
+      }
+    }
+
+    return sb.toString();
   }
 
   FilePath getRemoteContentKeyPath() {
