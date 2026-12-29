@@ -124,7 +124,7 @@ class ObjPackFileStorage implements JsonByteStream {
     return await fromJsonByteStream(rawData);
   }
 
-  static String genPackName(int index) {
+  static String genPackName() {
     // 忘记为什么用索引做文件名了，傻还是懒？不过后来我决定删空pack了，所以不再用索引做名了，否则顺序会乱
     // e.g. '0.pack'
     // return "$index$packFileNameExtension";
@@ -138,6 +138,7 @@ class ObjPackFileStorage implements JsonByteStream {
   }
 
   void updateContentId(String lastContentId) {
+    // 判断下，避免id已经不同还重新生成
     if(contentId.isNotEmpty && contentId != lastContentId) {
       return;
     }
@@ -322,9 +323,9 @@ class ObjPackFileStorage implements JsonByteStream {
 
   /// 新增一个packFile条目，并把数据写入到对应路径
   /// 会把文件存到saveTo目录下，例如saveTo等于 pushCache/willPush/files，且当前packFiles.length为12，
-  /// 则新增的文件可能为 pushCache/willPush/files/12.pack
+  /// 旧版用索引当文件名，会生成 pushCache/willPush/files/12.pack，app版本v23及之后改成随机生成文件名了
   Future<File> addPackFile(VersionOid oid, Directory saveTo, VirtualFile dataFile, String lastContentId, {PackItemType? packItemType, required int refsCount, Map<String, dynamic>? extraForPackItem}) async {
-    final newFileName = genPackName(packFiles.length);
+    final newFileName = genPackName();
     final packFile = ObjPackFile(name: newFileName);
     final newPackFile = File(p.join(saveTo.absolute.path, newFileName));
     if(await newPackFile.exists() && (await newPackFile.length()) > 0) {
