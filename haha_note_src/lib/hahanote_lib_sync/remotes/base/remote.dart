@@ -698,10 +698,6 @@ abstract class Remote implements ClosableSession {
     // 初始化可能出错的变量
     Future<String> doUnsafeAct() async {
       if(commitSyncCache) {
-        if(requireFetchObjPfs) {
-          await mergeSmallObjPacks(tempDir: tempDir);
-        }
-
         // 尝试关闭上次未完成的上传会话，若不关，可能会占用用户的存储空间配额？
         // 这个没什么用，dropbox，不用关，也没关的接口，应该不会占用配额，无所谓
         await closeUnfinishedSession();
@@ -729,6 +725,11 @@ abstract class Remote implements ClosableSession {
       }
 
       await runTaskConcurrencyIfAllow(downTasks, isRead: true);
+
+      if(commitSyncCache && requireFetchObjPfs) {
+        // 这个会影响syncCache，所以如果 commitSyncCache 为 false 的话，最好别执行
+        await mergeSmallObjPacks(tempDir: tempDir);
+      }
 
       return currentSessionId;
     }
@@ -4654,7 +4655,10 @@ abstract class Remote implements ClosableSession {
 
     mergedSmallPacks = true;
 
+    // 更新pfs对象
     pfs.updateContentId(lastObjectsPfsContentId);
+    lastObjectsPfsContentId = pfs.contentId;
+    objPfsFindResultMap = await pfs.toFindResultMap();
   }
 
 }
