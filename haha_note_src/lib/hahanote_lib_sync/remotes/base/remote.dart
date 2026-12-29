@@ -4553,7 +4553,6 @@ abstract class Remote implements ClosableSession {
     final syncConfig = SyncConfig.getConfig();
     final limitSize = syncConfig.smallPackFileMergedLimitSizeInBytes;
     final limitCount = syncConfig.smallPackFileLimitCount;
-
     await pfs.forEachPackItem(
       (storage, packFileIndex, packFile, packItemIndex, packItem) async {
         if(packFile == null || packItem == null) {
@@ -4562,6 +4561,11 @@ abstract class Remote implements ClosableSession {
 
         if(packFile.len < limitSize) {
           smallObjFiles.add(PackFindResult(packFileIndex: packFileIndex, packFile: packFile, packItemIndex: packItemIndex, packItem: packItem));
+        }
+
+        // 每次只处理固定几个，避免一次网络请求太多，浪费太多时间
+        if(smallObjFiles.length == limitCount) {
+          return false;
         }
 
         // continue foreach
