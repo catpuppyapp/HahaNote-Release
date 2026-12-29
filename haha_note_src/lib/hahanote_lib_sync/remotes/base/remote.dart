@@ -869,8 +869,6 @@ abstract class Remote implements ClosableSession {
 
 
     Future<List<FilePathPair>> syncTask() async {
-      // TODO 20261228 需要提取出一个待删除的列表，和pushedPaths合并，若路径存在于pushedPaths的右值，则从待删除列表移除，考虑下是再弄个syncTask，还是直接合并到renameTask里
-
       // 这个只会下载pfs到本地，然后删除条目，实际不会上传东西
       // await _flushDelCache(tempDir, throwIfTaskCanceled: throwIfTaskCanceled);
 
@@ -895,6 +893,18 @@ abstract class Remote implements ClosableSession {
     }
 
     final pushedPaths = await (customTask?.call() ?? syncTask());
+
+    // 若路径存在于pushedPaths的右值，则从待删除列表移除（现在其实不会发生这种情况，但不保证以后，所以先写好这块逻辑，以防以后忘了）
+    // 注意：pushedPaths的右值 和 deletePaths 里的值，应该都是替换用 RepoPathPlaceHolder.replacePrefixForRemote() 替换过的路径
+    if(pushedPaths.isNotEmpty && deletePaths?.isNotEmpty == true) {
+      final pushedPathsTargets = pushedPaths.map((it) => it.right.toUnixPathStr());
+      for(final dpath in deletePaths!.toList()) {
+        if(pushedPathsTargets.contains(dpath)) {
+          deletePaths!.remove(dpath);
+        }
+      }
+    }
+
 
     if(App.devModeOn) {
       App.logger.info(_TAG, "profile: gathering push files, end: ${DateTime.now().millisecondsSinceEpoch}");
@@ -1408,7 +1418,6 @@ abstract class Remote implements ClosableSession {
 
     /// 暂时只需要重命名一个任务，也只创建这一个任务，只要文件存在，就一定有且只有这个任务，所以直接取出来即可，
     /// 日后，如果支持更多任务，则遍例info.task，找出未完成的任务，根据type执行特定的函数处理，处理完成后标记为finished
-    /// TODO 20261228 这个任务需要取出deleteTask
     List<FilePathPair>? renamePairs = [];
     Set<String> deletePaths = {};
     for(final t in info.tasks) {
@@ -2900,7 +2909,6 @@ abstract class Remote implements ClosableSession {
       throwIfTaskCanceled?.call();
 
       // 需要上传
-      // TODO 20261228: 修改逻辑，不需要找了，本地直接合并，封包，追加到pfs即可
       final packFileFindResult = await pfs.findAFileLessThanMaxLen(dataFileLen, packMaxLen: packMaxLen, stopIndexInclusive: stopIndexInclusive);
       final File packFile;
 
@@ -3030,7 +3038,6 @@ abstract class Remote implements ClosableSession {
       throwIfTaskCanceled?.call();
 
       // 需要上传
-      // TODO 20261228: 修改逻辑，不需要找了，本地直接合并，封包，追加到pfs即可
       final packFileFindResult = await pfs.findAFileLessThanMaxLen(dataFileLen, packMaxLen: packMaxLen, stopIndexInclusive: stopIndexInclusive);
       final File packFile;
 
