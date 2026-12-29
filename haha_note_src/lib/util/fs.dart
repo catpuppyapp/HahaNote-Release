@@ -390,10 +390,12 @@ abstract class Fs {
   }
 
   static Future<String> getAppConfigPath() async {
+    // 调用者需自行确保父目录存在
     return p.join(await getAppDataDirPath(), "app_config.json");
   }
 
   static Future<String> getEditorConfigPath() async {
+    // 父目录若不存在，editor会自行创建，所以这里不用判断
     return p.join(await getAppDataDirPath(), "editor", "editor_config.json");
   }
 

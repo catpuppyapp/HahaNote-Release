@@ -1,8 +1,12 @@
 
 ---
-1.0.22+23 20261227:
+1.1.1+23 20261227:
 - improve text editor
+- migrate config to json format
+- improve sync performance
 - 改进编辑器
+- 迁移配置到json格式
+- 提升同步性能
 
 ---
 1.0.21+22 20261217:

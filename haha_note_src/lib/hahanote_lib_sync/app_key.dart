@@ -93,6 +93,7 @@ abstract class AppKey {
   }
 
   static Future<T> forEachTryAppKeysWithAct<T>(Future<T> Function(KeyData) foreach, {String actName = "decrypt_data"}) async {
+    // 倒序尝试，保留旧的key是为了兼容性
     final lastIdx = _keys.length - 1;
     for(final (idx, keyData) in _keys.indexed) {
       try {

@@ -9,7 +9,11 @@ import '../util/app_info.dart';
 
 const _changelog = """
 - improve text editor
+- migrate config to json format
+- improve sync performance
 - 改进编辑器
+- 迁移配置到json格式
+- 提升同步性能
 """;
 
 class ChangelogDialog extends StatelessWidget {

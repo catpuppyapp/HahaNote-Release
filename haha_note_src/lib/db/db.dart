@@ -1,20 +1,15 @@
-import 'dart:convert';
-
+import 'package:flex_color_scheme/flex_color_scheme.dart';
+import 'package:flutter/material.dart';
+import 'package:hahanote_app/config/app_config.dart';
+import 'package:hahanote_app/constants/cons.dart' show Cons;
+import 'package:hahanote_app/db/entity/repo_entity.dart';
 import 'package:hahanote_app/hahanote_lib_sync/app.dart';
 import 'package:hahanote_app/hahanote_lib_sync/exception/exception.dart';
 import 'package:hahanote_app/hahanote_lib_sync/storage/files/file_path.dart';
 import 'package:hahanote_app/hahanote_lib_sync/storage/repo/repo.dart';
 import 'package:hahanote_app/hahanote_lib_sync/time/time_data.dart';
 import 'package:hahanote_app/hahanote_lib_sync/utils.dart';
-import 'package:hahanote_app/config/app_config.dart';
-import 'package:hahanote_app/constants/cons.dart' show Cons;
-import 'package:hahanote_app/db/entity/repo_entity.dart';
-import 'package:hahanote_app/ui/ui.dart' show UI;
-import 'package:hahanote_app/util/fs.dart' show Fs;
 import 'package:hahanote_app/widget/sort_dialog.dart';
-import 'package:flex_color_scheme/flex_color_scheme.dart';
-import 'package:flutter/material.dart';
-import 'package:hive_ce_flutter/adapters.dart';
 
 import '../ui/app_theme.dart';
 
@@ -27,27 +22,7 @@ const _boxApp = "app";
 // const _boxOther = "other";
 
 abstract class Db {
-  static final _keyRepos = 'repos';
-  // 最后打开的仓库的路径，注意是路径，不是id，因为路径既能当id用，又是一个有效信息，可用来打开仓库，而id只能用来找仓库
-  static final _keyOpenedRepo = 'opened_repo';
-  static final _keyLastHomePage = 'last_home_page';
-  static final _keyThemeMode = 'theme_mode';
-  static final _keyColorScheme = 'color_scheme';
-  static final _keyFilesPageLastPath = 'files_page_last_path';
-  // 全局排序模式
-  static final _keyFilesPageGlobalSort = 'files_page_global_sort';
-  // 指定目录排序模式
-  // Map，key是unix style路径，value是sort对象
-  static final _keyFilesPageSortMap = 'files_page_sort_map';
-  static final _keyEditorFontSize = 'editor_font_size';
-  static final _keyMarkdownPreviewerFontSize = 'markdown_previewer_font_size';
-  static final _keyDiffViewFontSize = 'diff_view_font_size';
-  static final _keyLoginedUserInfo = 'logined_user_info';
-  static final _keyAppConfig = 'app_config';
-  static final _keyAppVer = 'app_ver';
-
   static final List<String> _boxes = [_boxApp];
-
 
   static bool inited = false;
 
@@ -57,38 +32,11 @@ abstract class Db {
     }
 
     inited = true;
-
-    // 存放路径，传的参数是在对应目录下的子目录，
-    // 例如目录为 app/files，传个db，则db文件存储在 app/files/db目录下
-    Hive.init(await Fs.getDbDirPath());
-
-    if(reset) {
-      for(final box in _boxes) {
-        // 不存在的box不会报错
-        await Hive.deleteBoxFromDisk(box);
-      }
-    }
-  }
-
-  static Future<Box> _getBox({String name = _boxApp}) async {
-    // 相当于打开app db，是db，不是table
-    return Hive.openBox(name);
   }
 
   /// [sortByDate] if true, sort by last update time desc
   static Future<List<RepoEntity>> getRepos({bool sortByDate = false}) async {
-    final box = await _getBox();
-    final String? jsonStr = box.get(_keyRepos);
-    final repos = <RepoEntity>[];
-
-    if(jsonStr == null) {
-      return repos;
-    }
-
-    final List<dynamic> reposMap = jsonDecode(jsonStr);
-    for(final r in reposMap) {
-      repos.add(RepoEntity.fromJson(r));
-    }
+    final repos = AppConfig.getConfig().repos.toList();
 
     if(repos.isEmpty) {
       return repos;
@@ -105,8 +53,9 @@ abstract class Db {
   }
 
   static Future<void> updateRepos(List<RepoEntity> repos) async {
-    final box = await _getBox();
-    await box.put(_keyRepos, jsonEncode(repos));
+    await AppConfig.update((it) async {
+      it.repos = repos;
+    });
   }
 
   static String _genId() => randomString(32);
@@ -140,8 +89,7 @@ abstract class Db {
   }
 
   static Future<RepoEntity?> getOpenedRepo() async {
-    final box = await _getBox();
-    final String? repoPath = box.get(_keyOpenedRepo);
+    final String? repoPath = AppConfig.getConfig().openedRepo;
     if(repoPath == null || repoPath.isEmpty) {
       return null;
     }
@@ -150,9 +98,9 @@ abstract class Db {
   }
 
   static Future<void> setOpenedRepoThenTouchAndUpdateLastOpenedPageToRepo(String path) async {
-    final box = await _getBox();
     // 存的时候一律unix style
-    await box.put(_keyOpenedRepo, FilePath.fromString(path).toUnixPathStr());
+    await AppConfig.update((it) async => it.openedRepo = FilePath.fromString(path).toUnixPathStr());
+
     await touchRepoByPath(path);
 
     // 设置完仓库后，把初始启动页设为仓库页面 (fix 打开仓库后没显示仓库页面，而是停留在新建仓库和仓库列表页面）
@@ -167,8 +115,7 @@ abstract class Db {
   }
 
   static Future<void> delOpenedRepo() async {
-    final box = await _getBox();
-    await box.delete(_keyOpenedRepo);
+    await AppConfig.update((it) async => it.openedRepo = null);
   }
 
 
@@ -312,17 +259,11 @@ abstract class Db {
   }
 
   static Future<void> setLastOpenedPage(int? pageCode) async {
-    final box = await _getBox();
-    if(pageCode == null) {
-      await box.delete(_keyLastHomePage);
-    }else {
-      await box.put(_keyLastHomePage, pageCode);
-    }
+    await AppConfig.update((it) async => it.lastHomePage = pageCode);
   }
 
   static Future<int?> getLastOpenedPage() async {
-    final box = await _getBox();
-    return box.get(_keyLastHomePage);
+    return AppConfig.getConfig().lastHomePage;
   }
 
   static String _themeModeToStr(ThemeMode themeMode) {
@@ -364,23 +305,19 @@ abstract class Db {
   }
 
   static Future<ThemeMode> getThemeMode({ThemeMode defaultValue = AppTheme.defaultThemeMode}) async {
-    final box = await _getBox();
-    return _themeModeFromStr(box.get(_keyThemeMode)) ?? defaultValue;
+    return _themeModeFromStr(AppConfig.getConfig().themeMode) ?? defaultValue;
   }
 
   static Future<void> setThemeMode(ThemeMode themeMode) async {
-    final box = await _getBox();
-    await box.put(_keyThemeMode, _themeModeToStr(themeMode));
+    await AppConfig.update((it) async => it.themeMode = _themeModeToStr(themeMode));
   }
 
   static Future<FlexScheme> getColorScheme({FlexScheme defaultValue = AppTheme.defaultColorScheme}) async {
-    final box = await _getBox();
-    return _colorSchemeFromStr(box.get(_keyColorScheme)) ?? defaultValue;
+    return _colorSchemeFromStr(AppConfig.getConfig().colorScheme) ?? defaultValue;
   }
 
   static Future<void> setColorScheme(FlexScheme value) async {
-    final box = await _getBox();
-    await box.put(_keyColorScheme, value.name);
+    await AppConfig.update((it) async => it.colorScheme = value.name);
   }
 
   static Future<void> saveRepoThenSetOpened(
@@ -401,54 +338,24 @@ abstract class Db {
   }
 
   static Future<void> setFilesLastPath(String? path) async {
-    final box = await _getBox();
-    if(path == null) {
-      await box.delete(_keyFilesPageLastPath);
-    }else {
-      await box.put(_keyFilesPageLastPath, path);
-    }
+    await AppConfig.update((it) async => it.filesPageLastPath = path);
   }
 
   static Future<String?> getFilesLastPage() async {
-    final box = await _getBox();
-    return box.get(_keyFilesPageLastPath);
+    return AppConfig.getConfig().filesPageLastPath;
   }
 
   static Future<SortRule> getGlobalSort() async {
-    final box = await _getBox();
-    final jsonStr = box.get(_keyFilesPageGlobalSort);
-    if(jsonStr == null) {
-      return SortRule.defaultValue;
-    }
-
-    return SortRule.fromJson(jsonDecode(jsonStr));
+    return AppConfig.getConfig().filesPageGlobalSort ?? SortRule.defaultValue;
   }
 
   static Future<void> setGlobalSort(SortRule value) async {
-    final box = await _getBox();
-    await box.put(_keyFilesPageGlobalSort, jsonEncode(value));
+    await AppConfig.update((it) async => it.filesPageGlobalSort = value);
   }
 
   // 返回 map：key=path，value=sort对象的json 字符串
   static Future<Map<String, SortRule>> getSortMap() async {
-    try {
-      final box = await _getBox();
-      final jsonStr = box.get(_keyFilesPageSortMap);
-
-      if(jsonStr == null) {
-        return {};
-      }
-
-      final result = <String, SortRule>{};
-      for(final entry in (jsonDecode(jsonStr) as Map<String, dynamic>).entries) {
-        result[entry.key] = SortRule.fromJson(entry.value);
-      }
-
-      return result;
-    }catch(e, st) {
-      App.logger.debug(_TAG, "getSortMap err: $e\n$st");
-      return {};
-    }
+    return Map.from(AppConfig.getConfig().filesPageSortMap);
   }
 
   static Future<SortRule> getSortByPath(String path) async {
@@ -462,75 +369,44 @@ abstract class Db {
   }
 
   static Future<void> setSortByPath(String path, final SortRule? value) async {
-    final box = await _getBox();
     final map = await getSortMap();
     // 等于 null，则从map删除；否则添加到map
     if(value == null) {
       if(map.remove(path) != null) {
         // 删除成功则保存
-        await box.put(_keyFilesPageSortMap, jsonEncode(map));
+        await AppConfig.update((it) async => it.filesPageSortMap = map);
       }
     }else {
       map[path] = value;
-      await box.put(_keyFilesPageSortMap, jsonEncode(map));
+      await AppConfig.update((it) async => it.filesPageSortMap = map);
     }
   }
 
   static Future<void> saveEditorFontSize(double fontSize) async {
-    final box = await _getBox();
-    await box.put(_keyEditorFontSize, fontSize);
+    await AppConfig.update((it) async => it.editorFontSize = fontSize);
+
   }
 
   static Future<double> getEditorFontSize() async {
-    final box = await _getBox();
-    return await box.get(_keyEditorFontSize) ?? UI.editorFontSizeDefault;
+    return AppConfig.getConfig().editorFontSize;
   }
 
 
   static Future<void> saveMarkdownPreviewerFontSize(double fontSize) async {
-    final box = await _getBox();
-    await box.put(_keyMarkdownPreviewerFontSize, fontSize);
+    await AppConfig.update((it) async => it.markdownPreviewerFontSize = fontSize);
   }
 
   static Future<double> getMarkdownPreviewerFontSize() async {
-    final box = await _getBox();
-    return await box.get(_keyMarkdownPreviewerFontSize) ?? UI.markdownPreviewerFontSizeDefault;
+    return AppConfig.getConfig().markdownPreviewerFontSize;
+
   }
 
   static Future<void> saveDiffViewFontSize(double fontSize) async {
-    final box = await _getBox();
-    await box.put(_keyDiffViewFontSize, fontSize);
+    await AppConfig.update((it) async => it.diffViewFontSize = fontSize);
   }
 
   static Future<double> getDiffViewFontSize() async {
-    final box = await _getBox();
-    return await box.get(_keyDiffViewFontSize) ?? UI.diffViewFontSizeDefault;
-  }
-
-
-
-
-  static Future<AppConfig> getAppConfig() async {
-    final box = await _getBox();
-    try {
-      final jsonMap = jsonDecode(await box.get(_keyAppConfig));
-      return AppConfig.fromJson(jsonMap);
-    }catch(e) {
-      App.logger.debug(_TAG, "read config failed, will return new config, err: $e");
-      // 这里不保存以免又失败，等用户什么时候修改了配置，再重新保存
-      return AppConfig();
-    }
-  }
-
-  static Future<void> setAppConfig(AppConfig config) async {
-    final box = await _getBox();
-    try {
-      final jsonStr = jsonEncode(config);
-      await box.put(_keyAppConfig, jsonStr);
-    }catch(e) {
-      App.logger.debug(_TAG, "save config failed, err: $e");
-      rethrow;
-    }
+    return AppConfig.getConfig().diffViewFontSize;
   }
 
 
@@ -543,16 +419,6 @@ abstract class Db {
     // keepLastPos: pos == null 的作用：如果当前传入的pos为null，则尝试保持上次的位置信息
     openedRepo.addPathToRecentFiles(FilePos.fromCodeLineSelection(filePath.toUnixPathStr(), pos), keepLastPos: pos == null);
     await Db.updateRepo(openedRepo);
-  }
-
-  static Future<String> getAppVer() async {
-    final box = await _getBox();
-    return box.get(_keyAppVer) ?? "";
-  }
-
-  static Future<void> setAppVer(String value) async {
-    final box = await _getBox();
-    box.put(_keyAppVer, value);
   }
 
 }

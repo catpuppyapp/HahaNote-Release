@@ -29,6 +29,28 @@ AppConfig _$AppConfigFromJson(Map<String, dynamic> json) => AppConfig(
   openAfterCreatingTheFile: json['openAfterCreatingTheFile'] as bool? ?? true,
   openAfterCreatingTheFolder:
       json['openAfterCreatingTheFolder'] as bool? ?? true,
+  repos: (json['repos'] as List<dynamic>?)
+      ?.map((e) => RepoEntity.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  openedRepo: json['openedRepo'] as String?,
+  lastHomePage: (json['lastHomePage'] as num?)?.toInt(),
+  themeMode: json['themeMode'] as String?,
+  colorScheme: json['colorScheme'] as String?,
+  filesPageLastPath: json['filesPageLastPath'] as String?,
+  filesPageGlobalSort: json['filesPageGlobalSort'] == null
+      ? null
+      : SortRule.fromJson(json['filesPageGlobalSort'] as Map<String, dynamic>),
+  filesPageSortMap: (json['filesPageSortMap'] as Map<String, dynamic>?)?.map(
+    (k, e) => MapEntry(k, SortRule.fromJson(e as Map<String, dynamic>)),
+  ),
+  editorFontSize:
+      (json['editorFontSize'] as num?)?.toDouble() ?? UI.editorFontSizeDefault,
+  markdownPreviewerFontSize:
+      (json['markdownPreviewerFontSize'] as num?)?.toDouble() ??
+      UI.markdownPreviewerFontSizeDefault,
+  diffViewFontSize:
+      (json['diffViewFontSize'] as num?)?.toDouble() ??
+      UI.diffViewFontSizeDefault,
 );
 
 Map<String, dynamic> _$AppConfigToJson(AppConfig instance) => <String, dynamic>{
@@ -51,4 +73,17 @@ Map<String, dynamic> _$AppConfigToJson(AppConfig instance) => <String, dynamic>{
   'windowHeight': instance.windowHeight,
   'windowMaximized': instance.windowMaximized,
   'displayMode': instance.displayMode,
+  'repos': instance.repos.map((e) => e.toJson()).toList(),
+  'openedRepo': instance.openedRepo,
+  'lastHomePage': instance.lastHomePage,
+  'themeMode': instance.themeMode,
+  'colorScheme': instance.colorScheme,
+  'filesPageLastPath': instance.filesPageLastPath,
+  'filesPageGlobalSort': instance.filesPageGlobalSort?.toJson(),
+  'filesPageSortMap': instance.filesPageSortMap.map(
+    (k, e) => MapEntry(k, e.toJson()),
+  ),
+  'editorFontSize': instance.editorFontSize,
+  'markdownPreviewerFontSize': instance.markdownPreviewerFontSize,
+  'diffViewFontSize': instance.diffViewFontSize,
 };

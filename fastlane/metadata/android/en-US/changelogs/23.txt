@@ -1,1 +1,3 @@
 - improve text editor
+- migrate config to json format
+- improve sync performance
