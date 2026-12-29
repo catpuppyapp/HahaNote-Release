@@ -937,11 +937,9 @@ abstract class Remote implements ClosableSession {
       await uploadSyncCacheInfo(contentKeyData, pushedPaths, tempDir);
 
       if(App.devModeOn) {
-        App.logger.info(_TAG, "profile: pushing files, end: ${DateTime.now().millisecondsSinceEpoch}");
+        App.logger.info(_TAG, "profile: pushing files, end, commiting start: ${DateTime.now().millisecondsSinceEpoch}");
       }
-      if(App.devModeOn) {
-        App.logger.info(_TAG, "profile: committing remote sync cache, start: ${DateTime.now().millisecondsSinceEpoch}");
-      }
+
       // await commitSyncCacheIfNeed(contentKeyData, tempDir, throwIfNonExists: true);
       await commitSyncCacheForPush(contentKeyData, tempDir, pushedPaths);
       if(App.devModeOn) {
@@ -1284,7 +1282,9 @@ abstract class Remote implements ClosableSession {
     TempDir tempDir,
   ) async {
     final info = SyncCacheInfo();
-    info.addTask(SyncTask(type: SyncTaskType.renameBatch, data: SyncTaskDataRenameBatch(items: pushedPaths).toJson()));
+    if(pushedPaths.isNotEmpty) {
+      info.addTask(SyncTask(type: SyncTaskType.renameBatch, data: SyncTaskDataRenameBatch(items: pushedPaths).toJson()));
+    }
 
     // 要删除的是小obj对象文件，由于名字改成随机生成了，而且推送时现在直接新建obj了，所以不可能和rename任务的路径重复，因此无需做判断
     if(deletePaths?.isNotEmpty == true) {
@@ -1585,7 +1585,9 @@ abstract class Remote implements ClosableSession {
       }
 
       // 移动需要移动的文件
-      await renameBatch(pushedPaths);
+      if(pushedPaths.isNotEmpty) {
+        await renameBatch(pushedPaths);
+      }
 
       // 删需要删的文件
       if(deletePaths?.isNotEmpty == true) {

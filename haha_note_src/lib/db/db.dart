@@ -15,15 +15,8 @@ import '../ui/app_theme.dart';
 
 const _TAG = "db.dart";
 
-// box名字
-// 文件名会强制转成全小写，所以不要用驼峰，用 my_box 这种格式
-const _boxApp = "app";
-// other boxes if have
-// const _boxOther = "other";
 
 abstract class Db {
-  static final List<String> _boxes = [_boxApp];
-
   static bool inited = false;
 
   static Future<void> init({bool reset = false}) async {
@@ -32,6 +25,8 @@ abstract class Db {
     }
 
     inited = true;
+
+    // do init here
   }
 
   /// [sortByDate] if true, sort by last update time desc
@@ -355,6 +350,7 @@ abstract class Db {
 
   // 返回 map：key=path，value=sort对象的json 字符串
   static Future<Map<String, SortRule>> getSortMap() async {
+    // 创建一个新map，再返回
     return Map.from(AppConfig.getConfig().filesPageSortMap);
   }
 

@@ -125,6 +125,7 @@ class ObjPackFileStorage implements JsonByteStream {
   }
 
   static String genPackName(int index) {
+    // 忘记为什么用索引做文件名了，傻还是懒？不过后来我决定删空pack了，所以不再用索引做名了，否则顺序会乱
     // e.g. '0.pack'
     // return "$index$packFileNameExtension";
 
@@ -323,7 +324,6 @@ class ObjPackFileStorage implements JsonByteStream {
   /// 会把文件存到saveTo目录下，例如saveTo等于 pushCache/willPush/files，且当前packFiles.length为12，
   /// 则新增的文件可能为 pushCache/willPush/files/12.pack
   Future<File> addPackFile(VersionOid oid, Directory saveTo, VirtualFile dataFile, String lastContentId, {PackItemType? packItemType, required int refsCount, Map<String, dynamic>? extraForPackItem}) async {
-    // 忘记为什么用索引做文件名了，傻还是懒？不过后来我决定删空pack了，所以不再用索引做名了
     final newFileName = genPackName(packFiles.length);
     final packFile = ObjPackFile(name: newFileName);
     final newPackFile = File(p.join(saveTo.absolute.path, newFileName));
