@@ -129,7 +129,7 @@ class ObjPackFileStorage implements JsonByteStream {
     // return "$index$packFileNameExtension";
 
     // e.g. abckdjk192939.pack
-    return "${randomStringUnsafeButFaster(24)}$packFileNameExtension";
+    return "${randomString(8)}${randomStringUnsafeButFaster(20)}$packFileNameExtension";
   }
 
   static String newContentId() {
