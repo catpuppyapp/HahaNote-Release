@@ -626,7 +626,7 @@ abstract class Remote implements ClosableSession {
   }) async {
     await necessaryCheck();
     // this.packMaxLen = packMaxLen;
-    this.packMaxLen = SyncConfig.getConfig().smallPackFileMergedLimitSizeInBytes;
+    this.packMaxLen = SyncConfig.getConfig().getActualSmallPackFileMergedLimitSizeInBytes();
   }
 
   /// 必须先拿到远程的lock，才能开始 session，否则若多设备同时同步，会冲突导致数据错乱
@@ -4580,8 +4580,8 @@ abstract class Remote implements ClosableSession {
     //索引倒序排列，这样从数组删除元素时，不影响前面的元素位置，以免搞错对象
     final smallObjFiles = SplayTreeSet<PackFindResult>((a, b) => b.packFileIndex.compareTo(a.packFileIndex));
     final syncConfig = SyncConfig.getConfig();
-    final limitSize = syncConfig.smallPackFileMergedLimitSizeInBytes;
-    final limitCount = syncConfig.smallPackFileLimitCount;
+    final limitSize = syncConfig.getActualSmallPackFileMergedLimitSizeInBytes();
+    final limitCount = syncConfig.getActualSmallPackFileLimitCount();
     await pfs.forEachPackItem(
       (storage, packFileIndex, packFile, packItemIndex, packItem) async {
         if(packFile == null || packItem == null) {
@@ -4631,7 +4631,7 @@ abstract class Remote implements ClosableSession {
 
       final tempDownloadedFile = await tempDir.createTempFile();
       await downloadToFile(remotePath, tempDownloadedFile, tempDir);
-      if(newObjPackFile == null || newObjPackFile.len > syncConfig.smallPackFileMergedLimitSizeInBytes) {
+      if(newObjPackFile == null || newObjPackFile.len > syncConfig.getActualSmallPackFileMergedLimitSizeInBytes()) {
         final newFileName = ObjPackFileStorage.genPackName(spf.packFile!.len);
         newPackFile = File(p.join(pfsSaveDir.absolute.path, newFileName));
         needPushPaths!.add(newPackFile.absolute.path);

@@ -8,8 +8,7 @@ part of 'sync_config.dart';
 
 SyncConfig _$SyncConfigFromJson(Map<String, dynamic> json) => SyncConfig(
   dropboxSingleUploadMaxSizeInBytes:
-      (json['dropboxSingleUploadMaxSizeInBytes'] as num?)?.toInt() ??
-      _defaultDropboxSingleUploadMaxSizeInBytes,
+      (json['dropboxSingleUploadMaxSizeInBytes'] as num?)?.toInt(),
   packFileMaxLenInBytes:
       (json['packFileMaxLenInBytes'] as num?)?.toInt() ??
       defaultPackFileMaxLenInBytes,
@@ -20,11 +19,9 @@ SyncConfig _$SyncConfigFromJson(Map<String, dynamic> json) => SyncConfig(
   proxyPassword: json['proxyPassword'] as String? ?? "",
   logLevel: (json['logLevel'] as num?)?.toInt() ?? LogLevel.warn,
   devModeOn: json['devModeOn'] as bool? ?? false,
-  smallPackFileLimitCount:
-      (json['smallPackFileLimitCount'] as num?)?.toInt() ?? 10,
+  smallPackFileLimitCount: (json['smallPackFileLimitCount'] as num?)?.toInt(),
   smallPackFileMergedLimitSizeInBytes:
-      (json['smallPackFileMergedLimitSizeInBytes'] as num?)?.toInt() ??
-      10_485_760,
+      (json['smallPackFileMergedLimitSizeInBytes'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$SyncConfigToJson(SyncConfig instance) =>

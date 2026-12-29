@@ -271,7 +271,7 @@ class Dropbox extends Remote {
     final syncConfig = SyncConfig.getConfig();
 
     final fileSizeInBytes = await file.length();
-    final oneTimeEnough = fileSizeInBytes <= syncConfig.dropboxSingleUploadMaxSizeInBytes;
+    final oneTimeEnough = fileSizeInBytes <= syncConfig.getActualDropboxSingleUploadMaxSizeInBytes();
     final startHeader = await _getHeader(
       dropboxApiArg: {"close": oneTimeEnough},
       contentType: HttpContentType.binary
@@ -283,7 +283,7 @@ class Dropbox extends Remote {
     try {
 
       // 若数据不满足读取的大小，则返回的数组小于请求读取的大小
-      Uint8List? startData = await raf.read(syncConfig.dropboxSingleUploadMaxSizeInBytes);
+      Uint8List? startData = await raf.read(syncConfig.getActualDropboxSingleUploadMaxSizeInBytes());
       var offset = startData.lengthInBytes;
       dropboxSessionInfo.offset = offset;
       final startHttpResponse = await HttpUtil.sendRequest(
@@ -355,7 +355,7 @@ class Dropbox extends Remote {
       while(offset < fileSizeInBytes) {
         throwIfCanceled?.call();
 
-        final data = await raf.read(syncConfig.dropboxSingleUploadMaxSizeInBytes);
+        final data = await raf.read(syncConfig.getActualDropboxSingleUploadMaxSizeInBytes());
         final nextOffset = offset + data.lengthInBytes;
         final appendHeader = await _getHeader(
           dropboxApiArg: {
