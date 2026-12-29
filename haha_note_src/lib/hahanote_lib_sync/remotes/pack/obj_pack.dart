@@ -371,9 +371,10 @@ class ObjPackFileStorage implements JsonByteStream {
     // );
   }
 
+  /// 注意：本函数为倒序查找（因为一般都是往后追加文件，所以倒序命中率高）
   /// 如果找不到，则调用add追加一个新的PackFile，否则，将数据追加到返回的条目中。
-  /// [findObjFromIdx] 从此索引开始查找条目，inclusive，若0，则查找整个集合。
-  Future<PackFindResult> findAFileLessThanMaxLen(int fileLen, {required int packMaxLen, int findObjFromIdx = 0}) async {
+  /// [stopIndexInclusive] 小于此index，将停止查找，设为0则查找整个集合
+  Future<PackFindResult> findAFileLessThanMaxLen(int fileLen, {required int packMaxLen, int stopIndexInclusive = 0}) async {
     // x 废弃，应该优先把文件添加到大小为0的pack中，而不是新建）超过大小的，单独建个pack
     // if(fileLen >= packMaxLen) {
     //   return null;
@@ -381,10 +382,10 @@ class ObjPackFileStorage implements JsonByteStream {
 
     // final packMaxLen = packMaxLenParam ?? getPackMaxLenFromConfig();
 
-    for(final (packFileIndex, packFile) in packFiles.indexed) {
-      if(packFileIndex < findObjFromIdx) {
-        continue;
-      }
+    final stopAt = stopIndexInclusive > 0 ? stopIndexInclusive : 0;
+    final lastIndex = packFiles.length - 1;
+    for(int packFileIndex = lastIndex; packFileIndex >= stopAt; packFileIndex--) {
+      final packFile = packFiles[packFileIndex];
 
       if(packFile.len == 0 || (packFile.len + fileLen) <= packMaxLen) {
         return PackFindResult(packFileIndex: packFileIndex, packFile: packFile);

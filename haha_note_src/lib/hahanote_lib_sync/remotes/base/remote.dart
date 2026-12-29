@@ -2835,7 +2835,7 @@ abstract class Remote implements ClosableSession {
   Future<Set<String>> _mergeObjBufToPack(
     RemoteDataType pfsType,
     TempDir tempDir, {
-    required int findObjFromIdx,
+    required int stopIndexInclusive,
     bool force = false,  // 原本是用来检查如果此值为真且类型是不可变则覆盖式上传的，但后来弃用了此机制，若是不可变类型，一律不覆盖上传
     required ThrowIfInterrupted? throwIfTaskCanceled,
   }) async {
@@ -2901,7 +2901,7 @@ abstract class Remote implements ClosableSession {
 
       // 需要上传
       // TODO 20261228: 修改逻辑，不需要找了，本地直接合并，封包，追加到pfs即可
-      final packFileFindResult = await pfs.findAFileLessThanMaxLen(dataFileLen, packMaxLen: packMaxLen, findObjFromIdx: findObjFromIdx);
+      final packFileFindResult = await pfs.findAFileLessThanMaxLen(dataFileLen, packMaxLen: packMaxLen, stopIndexInclusive: stopIndexInclusive);
       final File packFile;
 
       throwIfTaskCanceled?.call();
@@ -2943,7 +2943,7 @@ abstract class Remote implements ClosableSession {
   Future<Set<String>> _mergeFileToPack(
     RemoteDataType pfsType,
     TempDir tempDir, {
-    required int findObjFromIdx,
+    required int stopIndexInclusive,
     bool force = false,
     required ThrowIfInterrupted? throwIfTaskCanceled,
   }) async {
@@ -3031,7 +3031,7 @@ abstract class Remote implements ClosableSession {
 
       // 需要上传
       // TODO 20261228: 修改逻辑，不需要找了，本地直接合并，封包，追加到pfs即可
-      final packFileFindResult = await pfs.findAFileLessThanMaxLen(dataFileLen, packMaxLen: packMaxLen, findObjFromIdx: findObjFromIdx);
+      final packFileFindResult = await pfs.findAFileLessThanMaxLen(dataFileLen, packMaxLen: packMaxLen, stopIndexInclusive: stopIndexInclusive);
       final File packFile;
 
       throwIfTaskCanceled?.call();
@@ -3451,12 +3451,12 @@ abstract class Remote implements ClosableSession {
     // 这样搞是为了避免部分上传成功，部分失败，导致数据有误
 
     // 上传时，一率直接新增，所以从当前pfs表最后一个元素开始查找，这样可以确保不会追加元素到旧obj，也就不需要下载旧obj
-    final findObjFromIdx = objectsPfs!.packFiles.length;
+    final stopIndexInclusive = objectsPfs!.packFiles.length;
     final objPacksWillPushFromObjBuf = await _mergeObjBufToPack(
       RemoteDataType.objectsPfs,
       tempDir,
       force: force,
-      findObjFromIdx: findObjFromIdx,
+      stopIndexInclusive: stopIndexInclusive,
       throwIfTaskCanceled: throwIfTaskCanceled
     );
 
@@ -3467,7 +3467,7 @@ abstract class Remote implements ClosableSession {
       RemoteDataType.objectsPfs,
       tempDir,
       force: force,
-      findObjFromIdx: findObjFromIdx,
+      stopIndexInclusive: stopIndexInclusive,
       throwIfTaskCanceled: throwIfTaskCanceled
     );
 
