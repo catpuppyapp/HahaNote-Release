@@ -1466,6 +1466,7 @@ class Repo {
       tempDir,
       throwIfInterrupted: throwIfSyncCanceled,
 
+      requireMergeSmallPacks: true,
       isLockRenewaling: isLockRenewaling,
       remoteSessionCommitBegin: remoteSessionCommitBegin,
       remoteSessionCommitEnd: remoteSessionCommitEnd,
@@ -3448,6 +3449,7 @@ class Repo {
           'download file with cache',
           contentKeyData!,
           tempDir!,
+          requireMergeSmallPacks: false,
           // requireFetchPfs: true,
           // x 提交下，没毛病）不管sync的事，若数据没移动完成，有错，无所谓，同步后重试就行了
           // commitSyncCache: false,
@@ -4341,6 +4343,7 @@ class Repo {
       tempDir,
       throwIfInterrupted: throwIfInterrupted,
 
+      requireMergeSmallPacks: false,
       isLockRenewaling: isLockRenewaling,
       remoteSessionCommitBegin: remoteSessionCommitBegin,
       remoteSessionCommitEnd: remoteSessionCommitEnd,

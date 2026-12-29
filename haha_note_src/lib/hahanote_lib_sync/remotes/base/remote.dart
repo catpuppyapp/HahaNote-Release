@@ -641,6 +641,7 @@ abstract class Remote implements ClosableSession {
     final String actDesc,
     final KeyData contentKeyData,
     final TempDir tempDir, {
+    required bool requireMergeSmallPacks,
     // 可用来取消下载
     required final ThrowIfInterrupted? throwIfInterrupted,
     // 若会话需要执行的操作不需要pfs和objMap，则传假即可，
@@ -726,7 +727,7 @@ abstract class Remote implements ClosableSession {
 
       await runTaskConcurrencyIfAllow(downTasks, isRead: true);
 
-      if(commitSyncCache && requireFetchObjPfs) {
+      if(requireMergeSmallPacks && commitSyncCache && requireFetchObjPfs) {
         // 这个会影响syncCache，所以如果 commitSyncCache 为 false 的话，最好别执行
         await mergeSmallObjPacks(tempDir: tempDir);
       }
@@ -1441,7 +1442,11 @@ abstract class Remote implements ClosableSession {
 
     // 删除条目
     if(deletePaths.isNotEmpty) {
-      await deleteBatch(deletePaths.map((item) => RemoteFileSimple(false, FilePath.fromString(item))).toList());
+      try {
+        await deleteBatch(deletePaths.map((item) => RemoteFileSimple(false, FilePath.fromString(item))).toList());
+      }catch(e, st) {
+        App.logger.debug(_TAG, "delete files failed, if files did not exists, you can ignore this error (13273543).\n$e\n$st");
+      }
     }
 
     // 重命名条目
@@ -1584,7 +1589,11 @@ abstract class Remote implements ClosableSession {
 
       // 删需要删的文件
       if(deletePaths?.isNotEmpty == true) {
-        await deleteBatch(deletePaths!.map((item) => RemoteFileSimple(false, FilePath.fromString(item))).toList());
+        try {
+          await deleteBatch(deletePaths!.map((item) => RemoteFileSimple(false, FilePath.fromString(item))).toList());
+        }catch(e, st) {
+          App.logger.debug(_TAG, "delete files failed, if files did not exists, you can ignore this error (19334442).\n$e\n$st");
+        }
       }
     }finally {
       // 这里提交的是远程的sync cache，本地的是不需要git push的
