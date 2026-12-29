@@ -2920,8 +2920,8 @@ class _MyHomePageState extends MyPageState<MyHomePage> {
                     }
                   },
                   itemBuilder: (_) => [
-                    PopupMenuItem(value: 'open_in_ext', child: Text(t.openInExt)),
                     if(fse is! Directory) PopupMenuItem(value: 'open_as_text', child: Text(t.openAsText)),
+                    PopupMenuItem(value: 'open_in_ext', child: Text(t.openInExt)),
                     PopupMenuItem(value: 'revealInFileExplorer', child: Text(t.revealInFileExplorer)),
                     PopupMenuItem(value: 'rename', child: Text(t.rename)),
                     PopupMenuItem(value: 'delete', child: Text(t.delete)),

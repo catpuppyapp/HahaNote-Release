@@ -158,7 +158,7 @@ class AppConfig {
       // 防抖
       _saveTimer?.cancel();
 
-      _saveTimer = Timer(const Duration(seconds: 2), () async {
+      _saveTimer = Timer(const Duration(seconds: 1), () async {
         try {
           await (await _getConfigFile()).writeAsString(jsonEncode(config.toJson()));
         }catch(e, st) {
