@@ -4592,11 +4592,16 @@ abstract class Remote implements ClosableSession {
     File? newPackFile;
     ObjPackFile? newObjPackFile;
     for(final spf in smallObjFiles) {
-      final tempDownloadedFile = await tempDir.createTempFile();
       final remotePath = pfsPath.copyThenRename(spf.packFile!.name);
-      await downloadToFile(remotePath, tempDownloadedFile, tempDir);
-      pfs.packFiles.removeAt(spf.packFileIndex);
       deletePaths!.add(RepoPathPlaceHolder.replacePrefixForRemote(this, remotePath).toUnixPathStr());
+      pfs.packFiles.removeAt(spf.packFileIndex);
+
+      if(spf.packFile!.len < 1) {
+        continue;
+      }
+
+      final tempDownloadedFile = await tempDir.createTempFile();
+      await downloadToFile(remotePath, tempDownloadedFile, tempDir);
       if(newObjPackFile == null || newObjPackFile.len > syncConfig.smallPackFileMergedLimitSizeInBytes) {
         final newFileName = ObjPackFileStorage.genPackName(spf.packFile!.len);
         newPackFile = File(p.join(pfsSaveDir.absolute.path, newFileName));
