@@ -402,10 +402,10 @@ class SyncTaskDataRenameBatch {
 @myJsonSerializable
 class SyncTaskDataDeleteBatch {
   // paths
-  List<String> items;
+  Set<String> items;
 
-  SyncTaskDataDeleteBatch({List<String>? items})
-      : items = items ?? [];
+  SyncTaskDataDeleteBatch({Set<String>? items})
+      : items = items ?? {};
 
   factory SyncTaskDataDeleteBatch.fromJson(Map<String, dynamic> json) => _$SyncTaskDataDeleteBatchFromJson(json);
 
@@ -897,6 +897,7 @@ abstract class Remote implements ClosableSession {
     final pushedPaths = await (customTask?.call() ?? syncTask());
 
     // 若路径存在于pushedPaths的右值，则从待删除列表移除（现在其实不会发生这种情况，但不保证以后，所以先写好这块逻辑，以防以后忘了）
+    // 注意：目前的代码是永远先添加待删除条目(deletePaths)，后添加待rename的条目(pushedPaths)的，所以如果一个路径同时存在于两个集合，必然保后者，但如果以后此逻辑改变，这里的代码也需要调整
     // 注意：pushedPaths的右值 和 deletePaths 里的值，应该都是替换用 RepoPathPlaceHolder.replacePrefixForRemote() 替换过的路径
     if(pushedPaths.isNotEmpty && deletePaths?.isNotEmpty == true) {
       final pushedPathsTargets = pushedPaths.map((it) => it.right.toUnixPathStr());
@@ -937,7 +938,7 @@ abstract class Remote implements ClosableSession {
       await uploadSyncCacheInfo(contentKeyData, pushedPaths, tempDir);
 
       if(App.devModeOn) {
-        App.logger.info(_TAG, "profile: pushing files, end, commiting start: ${DateTime.now().millisecondsSinceEpoch}");
+        App.logger.info(_TAG, "profile: pushing files, end, committing start: ${DateTime.now().millisecondsSinceEpoch}");
       }
 
       // await commitSyncCacheIfNeed(contentKeyData, tempDir, throwIfNonExists: true);
@@ -1282,13 +1283,15 @@ abstract class Remote implements ClosableSession {
     TempDir tempDir,
   ) async {
     final info = SyncCacheInfo();
+
+    // 这里不需要拷贝集合，后面直接转json字节流了
     if(pushedPaths.isNotEmpty) {
       info.addTask(SyncTask(type: SyncTaskType.renameBatch, data: SyncTaskDataRenameBatch(items: pushedPaths).toJson()));
     }
 
     // 要删除的是小obj对象文件，由于名字改成随机生成了，而且推送时现在直接新建obj了，所以不可能和rename任务的路径重复，因此无需做判断
     if(deletePaths?.isNotEmpty == true) {
-      info.addTask(SyncTask(type: SyncTaskType.deleteBatch, data: SyncTaskDataDeleteBatch(items: deletePaths!.toList()).toJson()));
+      info.addTask(SyncTask(type: SyncTaskType.deleteBatch, data: SyncTaskDataDeleteBatch(items: deletePaths!).toJson()));
     }
 
     // 本地的 tempDir/pushCache/willPush/syncCache/info.enc
@@ -1418,10 +1421,13 @@ abstract class Remote implements ClosableSession {
     await downloadToFile(remoteSyncCacheInfoPath(), tempFile, tempDir);
     final info = await SyncCacheInfo.decrypt(contentKeyData, tempFile);
 
-    /// 暂时只需要重命名一个任务，也只创建这一个任务，只要文件存在，就一定有且只有这个任务，所以直接取出来即可，
-    /// 日后，如果支持更多任务，则遍例info.task，找出未完成的任务，根据type执行特定的函数处理，处理完成后标记为finished
-    List<FilePathPair>? renamePairs = [];
-    Set<String> deletePaths = {};
+    // 暂时只需要重命名一个任务，也只创建这一个任务，只要文件存在，就一定有且只有这个任务，所以直接取出来即可，
+    // 日后，如果支持更多任务，则遍例info.task，找出未完成的任务，
+    // 根据type执行特定的函数处理，处理完成后标记为finished(标不标其实无所谓，标了还得重新上传，
+    // 不如设计成只执行幂等的任务，这样就算重复执行也没事，而且一般没出错就不会重复执行，所以不需要标状态）
+    // 上传到远程之前就去重了，所以这里用List即可
+    List<FilePathPair> renamePairs = [];
+    List<String> deletePaths = [];
     for(final t in info.tasks) {
       if(t.type == SyncTaskType.renameBatch) {
         renamePairs.addAll(SyncTaskDataRenameBatch.fromJson(t.data).items);
@@ -1432,7 +1438,7 @@ abstract class Remote implements ClosableSession {
 
     if(renamePairs.isEmpty && deletePaths.isEmpty) {
       if(throwIfNonExists) {
-        throw RemoteException("commit sync cache err, no files under sync cache of remote, err code: 13823373");
+        throw RemoteException("commit sync cache err, no files in sync cache of remote and no files need to delete, err code: 13823373");
       }
 
       await clearSyncCache(tempDir);
@@ -1492,8 +1498,6 @@ abstract class Remote implements ClosableSession {
           namesMap[fileName] = pair;
         }
 
-        // help free mem?
-        renamePairs = null;
 
         // 遍历renamePair，取出所有在 syncCache/files 仍存在的路径，执行批量重命名
         for(final f in files) {
@@ -3469,7 +3473,8 @@ abstract class Remote implements ClosableSession {
     // 这时file pair左边是远程临时目录下的文件路径，右边是正式路径，
     // 这样搞是为了避免部分上传成功，部分失败，导致数据有误
 
-    // 上传时，一率直接新增，所以从当前pfs表最后一个元素开始查找，这样可以确保不会追加元素到旧obj，也就不需要下载旧obj
+    // 上传时，一率直接新增，所以从当前pfs表的length位置开始查找，第一次必然新建pack，
+    // 后续按大小是否超过 packMaxLen 来决定是追加还是新建pack，这样可以确保不会追加元素到旧obj，也就不需要下载旧obj
     final stopIndexInclusive = objectsPfs!.packFiles.length;
     final objPacksWillPushFromObjBuf = await _mergeObjBufToPack(
       RemoteDataType.objectsPfs,
@@ -4596,7 +4601,9 @@ abstract class Remote implements ClosableSession {
     final limitCount = syncConfig.getActualSmallPackFileLimitCount();
     await pfs.forEachPackItem(
       (storage, packFileIndex, packFile, packItemIndex, packItem) async {
-        if(packFile == null || packItem == null) {
+        // if(packFile == null || packItem == null) {
+        // 不需判断packItem，因为有可能packFile为空文件，没有packItem，这时也需要合并（会在合并时把空的pack删掉）
+        if(packFile == null) {
           return true;
         }
 
@@ -4643,7 +4650,7 @@ abstract class Remote implements ClosableSession {
 
       final tempDownloadedFile = await tempDir.createTempFile();
       await downloadToFile(remotePath, tempDownloadedFile, tempDir);
-      if(newObjPackFile == null || newObjPackFile.len > syncConfig.getActualSmallPackFileMergedLimitSizeInBytes()) {
+      if(newObjPackFile == null || newObjPackFile.len > limitSize) {
         final newFileName = ObjPackFileStorage.genPackName(spf.packFile!.len);
         newPackFile = File(p.join(pfsSaveDir.absolute.path, newFileName));
         needPushPaths!.add(newPackFile.absolute.path);
@@ -4666,9 +4673,8 @@ abstract class Remote implements ClosableSession {
 
     mergedSmallPacks = true;
 
-    // 更新pfs对象
+    // 更新pfs对象为最新
     pfs.updateContentId(lastObjectsPfsContentId);
-    lastObjectsPfsContentId = pfs.contentId;
     objPfsFindResultMap = await pfs.toFindResultMap();
   }
 
