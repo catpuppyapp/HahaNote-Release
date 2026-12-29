@@ -589,7 +589,7 @@ abstract class Remote implements ClosableSession {
   int packMaxLen = defaultPackFileMaxLenInBytes;
 
   // 要删除的远程文件，一般是合并过后可删除的ObjPackFile的远程路径，存入这里的路径期望是用 RepoPathPlaceHolder.replacePrefixForRemote 替换过的
-  Set<String>? deletePaths;
+  Set<String>? needDeletePaths;
   // 要推送的远程文件，一般是合并过小ObjPackFile后创建的大pack文件，里面是本地路径，flushPushCache时打包一起送走即可
   Set<String>? needPushPaths;
 
@@ -692,7 +692,7 @@ abstract class Remote implements ClosableSession {
     _objAddRefsCountMap = {};
 
     _objBuf = ObjBuf();
-    deletePaths = null;
+    needDeletePaths = null;
     needPushPaths = null;
     mergedSmallPacks = false;
 
@@ -897,13 +897,13 @@ abstract class Remote implements ClosableSession {
     final pushedPaths = await (customTask?.call() ?? syncTask());
 
     // 若路径存在于pushedPaths的右值，则从待删除列表移除（现在其实不会发生这种情况，但不保证以后，所以先写好这块逻辑，以防以后忘了）
-    // 注意：目前的代码是永远先添加待删除条目(deletePaths)，后添加待rename的条目(pushedPaths)的，所以如果一个路径同时存在于两个集合，必然保后者，但如果以后此逻辑改变，这里的代码也需要调整
-    // 注意：pushedPaths的右值 和 deletePaths 里的值，应该都是替换用 RepoPathPlaceHolder.replacePrefixForRemote() 替换过的路径
-    if(pushedPaths.isNotEmpty && deletePaths?.isNotEmpty == true) {
+    // 注意：目前的代码是永远先添加待删除条目(needDeletePaths)，后添加待rename的条目(pushedPaths)的，所以如果一个路径同时存在于两个集合，必然保后者，但如果以后此逻辑改变，这里的代码也需要调整
+    // 注意：pushedPaths的右值 和 needDeletePaths 里的值，应该都是替换用 RepoPathPlaceHolder.replacePrefixForRemote() 替换过的路径
+    if(pushedPaths.isNotEmpty && needDeletePaths?.isNotEmpty == true) {
       final pushedPathsTargets = pushedPaths.map((it) => it.right.toUnixPathStr());
-      for(final dpath in deletePaths!.toList()) {
+      for(final dpath in needDeletePaths!.toList()) {
         if(pushedPathsTargets.contains(dpath)) {
-          deletePaths!.remove(dpath);
+          needDeletePaths!.remove(dpath);
         }
       }
     }
@@ -924,10 +924,10 @@ abstract class Remote implements ClosableSession {
 
 
     // 若一个都没推送，就不用提交了，否则提交
-    // pushedPaths和deletePaths，
+    // pushedPaths和needDeletePaths，
     // 里面所有的路径应该都是用RepoPathPlaceHolder.replacePrefixForRemote替换过的，
     // 使用时FilePath里isRelative传false即可，会自动转换，preHandlePath会转换，除非实现功能的函数没调用preHandlePath
-    if(pushedPaths.isNotEmpty || deletePaths?.isNotEmpty == true) {
+    if(pushedPaths.isNotEmpty || needDeletePaths?.isNotEmpty == true) {
 
       if(App.devModeOn) {
         App.logger.info(_TAG, "profile: pushing files, start: ${DateTime.now().millisecondsSinceEpoch}");
@@ -1000,7 +1000,7 @@ abstract class Remote implements ClosableSession {
   Future<void> _sessionReset() async {
     await gitPush("session_reset");
 
-    deletePaths = null;
+    needDeletePaths = null;
     needPushPaths = null;
     mergedSmallPacks = false;
 
@@ -1290,8 +1290,8 @@ abstract class Remote implements ClosableSession {
     }
 
     // 要删除的是小obj对象文件，由于名字改成随机生成了，而且推送时现在直接新建obj了，所以不可能和rename任务的路径重复，因此无需做判断
-    if(deletePaths?.isNotEmpty == true) {
-      info.addTask(SyncTask(type: SyncTaskType.deleteBatch, data: SyncTaskDataDeleteBatch(items: deletePaths!).toJson()));
+    if(needDeletePaths?.isNotEmpty == true) {
+      info.addTask(SyncTask(type: SyncTaskType.deleteBatch, data: SyncTaskDataDeleteBatch(items: needDeletePaths!).toJson()));
     }
 
     // 本地的 tempDir/pushCache/willPush/syncCache/info.enc
@@ -1427,16 +1427,16 @@ abstract class Remote implements ClosableSession {
     // 不如设计成只执行幂等的任务，这样就算重复执行也没事，而且一般没出错就不会重复执行，所以不需要标状态）
     // 上传到远程之前就去重了，所以这里用List即可
     List<FilePathPair> renamePairs = [];
-    List<String> deletePaths = [];
+    List<String> needDeletePaths = [];
     for(final t in info.tasks) {
       if(t.type == SyncTaskType.renameBatch) {
         renamePairs.addAll(SyncTaskDataRenameBatch.fromJson(t.data).items);
       }else if(t.type == SyncTaskType.deleteBatch) {
-        deletePaths.addAll(SyncTaskDataDeleteBatch.fromJson(t.data).items);
+        needDeletePaths.addAll(SyncTaskDataDeleteBatch.fromJson(t.data).items);
       }
     }
 
-    if(renamePairs.isEmpty && deletePaths.isEmpty) {
+    if(renamePairs.isEmpty && needDeletePaths.isEmpty) {
       if(throwIfNonExists) {
         throw RemoteException("commit sync cache err, no files in sync cache of remote and no files need to delete, err code: 13823373");
       }
@@ -1447,9 +1447,9 @@ abstract class Remote implements ClosableSession {
     }
 
     // 删除条目
-    if(deletePaths.isNotEmpty) {
+    if(needDeletePaths.isNotEmpty) {
       try {
-        await deleteBatch(deletePaths.map((item) => RemoteFileSimple(false, FilePath.fromString(item))).toList());
+        await deleteBatch(needDeletePaths.map((item) => RemoteFileSimple(false, FilePath.fromString(item))).toList());
       }catch(e, st) {
         App.logger.debug(_TAG, "delete files failed, if files did not exists, you can ignore this error (13273543).\n$e\n$st");
       }
@@ -1594,9 +1594,9 @@ abstract class Remote implements ClosableSession {
       }
 
       // 删需要删的文件
-      if(deletePaths?.isNotEmpty == true) {
+      if(needDeletePaths?.isNotEmpty == true) {
         try {
-          await deleteBatch(deletePaths!.map((item) => RemoteFileSimple(false, FilePath.fromString(item))).toList());
+          await deleteBatch(needDeletePaths!.map((item) => RemoteFileSimple(false, FilePath.fromString(item))).toList());
         }catch(e, st) {
           App.logger.debug(_TAG, "delete files failed, if files did not exists, you can ignore this error (19334442).\n$e\n$st");
         }
@@ -4589,7 +4589,7 @@ abstract class Remote implements ClosableSession {
 
   Future<void> mergeSmallObjPacks({required TempDir tempDir}) async {
     if(objectsPfs == null) {
-      App.logger.debug(_TAG, "skipped merge small objs, due to objectsPfs is null");
+      App.logger.debug(_TAG, "skipped merge small obj pack files, due to objectsPfs is null");
       return;
     }
 
@@ -4629,8 +4629,8 @@ abstract class Remote implements ClosableSession {
     final pfsType = RemoteDataType.objectsPfs;
     final pfsSaveDir = await getPfsSaveDirForPush(pfsType, tempDir);
     final pfsPath = remoteObjectsPfsPath();
-    if(deletePaths == null) {
-      deletePaths = {};
+    if(needDeletePaths == null) {
+      needDeletePaths = {};
     }
 
     if(needPushPaths == null) {
@@ -4640,17 +4640,21 @@ abstract class Remote implements ClosableSession {
     File? newPackFile;
     ObjPackFile? newObjPackFile;
     for(final spf in smallObjFiles) {
+      // pfs文件和pack文件在同一目录，把pfs文件重命名改成pack文件名即是pack文件路径
       final remotePath = pfsPath.copyThenRename(spf.packFile!.name);
-      deletePaths!.add(RepoPathPlaceHolder.replacePrefixForRemote(this, remotePath).toUnixPathStr());
+      needDeletePaths!.add(RepoPathPlaceHolder.replacePrefixForRemote(this, remotePath).toUnixPathStr());
       pfs.packFiles.removeAt(spf.packFileIndex);
 
       if(spf.packFile!.len < 1) {
+        // 空packFile，无需拷贝，直接添加到删除列表，提交会话时删除即可
         continue;
       }
 
+      // 下载小pack，整合到大pack，最后添加大pack到待上传列表，提交会话时上传
       final tempDownloadedFile = await tempDir.createTempFile();
       await downloadToFile(remotePath, tempDownloadedFile, tempDir);
       if(newObjPackFile == null || newObjPackFile.len > limitSize) {
+        // 新建
         final newFileName = ObjPackFileStorage.genPackName(spf.packFile!.len);
         newPackFile = File(p.join(pfsSaveDir.absolute.path, newFileName));
         needPushPaths!.add(newPackFile.absolute.path);
@@ -4661,9 +4665,13 @@ abstract class Remote implements ClosableSession {
         newObjPackFile.items = spf.packFile!.items;
         pfs.packFiles.add(newObjPackFile);
       }else {
-        await appendStreamToFile(newPackFile!, tempDownloadedFile.openRead(packFileMagic.length));
+        // 追加
+        await appendStreamToFile(newPackFile!, tempDownloadedFile.openRead(ObjPackFile.headerLen()));
         final offsetForAppendedItem = newObjPackFile!.len;
+        // 追加总长度
         newObjPackFile.len += spf.packFile!.len;
+        // 逐个item追加，并更新item偏移量
+        // 跑题：这种长度固定的东西整合到一起时，用offset和长度好过用起始和结束索引，因为后者需要维护两个值，前者只需维护一个
         for(final item in spf.packFile!.items) {
           item.offset += offsetForAppendedItem;
           newObjPackFile.items.add(item);

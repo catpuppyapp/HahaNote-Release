@@ -661,12 +661,12 @@ class ObjPackFile {
   }
 
   static Future<bool> isPackFile(File file) async {
-    if(await file.length() < packFileMagic.length) {
+    if(await file.length() < headerLen()) {
       return false;
     }
 
     final bb = BytesBuilder(copy: false);
-    await for(final bytes in file.openRead(0, packFileMagic.length)) {
+    await for(final bytes in file.openRead(0, headerLen())) {
       bb.add(bytes);
     }
 
@@ -675,12 +675,12 @@ class ObjPackFile {
   }
 
   int lenWithHeader() {
-    return len + packFileMagic.length;
+    return len + headerLen();
   }
 
   static Stream<List<int>> getItemData(File realPackFile, ObjPackItem item) {
     // 给偏移量加上文件的header字节长度
-    final baseOffset = item.offset + packFileMagic.length;
+    final baseOffset = item.offset + headerLen();
     return realPackFile.openRead(baseOffset, baseOffset + item.len);
   }
 
@@ -693,6 +693,10 @@ class ObjPackFile {
 
   bool isEmpty() {
     return len < 1;
+  }
+
+  static int headerLen() {
+    return packFileMagic.length;
   }
 }
 

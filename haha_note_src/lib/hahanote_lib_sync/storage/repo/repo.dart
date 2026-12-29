@@ -1780,9 +1780,10 @@ class Repo {
         backupDone = true;
 
         // remove unused file map files
-        final nodeOids = remoteSyncHistory.history.map((it) => it.oid.toString()).toSet();
+        final historyNodeOids = remoteSyncHistory.history.map((it) => it.oid.toString()).toSet();
         await for(final file in File(targetPath).parent.list(recursive: false, followLinks: false)) {
-          if(!nodeOids.contains(Remote.getOidFromFilesMapFileName(p.basename(file.path)))) {
+          // file map bak file name like: oidlike123abc.files.map.enc
+          if(!historyNodeOids.contains(Remote.getOidFromFilesMapFileName(p.basename(file.path)))) {
             // 若recursive false,即使是文件也可能删除失败，可能是dart bug，不知道新版dart有无修复
             await file.delete(recursive: true);
           }
@@ -1790,7 +1791,7 @@ class Repo {
       }catch(e, st) {
         // 这个问题不大，警告日志就行，不用告知用户
         if(backupDone) {
-          App.logger.warn(_TAG, "remove local unused files map failed: $e\n$st");
+          App.logger.warn(_TAG, "remove unused local files map backups failed: $e\n$st");
         }else {
           App.logger.warn(_TAG, "backup files map to local failed: $e\n$st");
         }

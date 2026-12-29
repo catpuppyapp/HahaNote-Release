@@ -164,7 +164,7 @@ Color? statusTypeToColor(String statusType) {
 
 // 若mime为null，在安卓会推测文件类型，如果不是文本，例如是图片，则会尝试使用外部app打开
 // 若mime 传 mimeTextPlain ，则会使用内置文本编辑器将文件当作文本打开（在安卓会使用外部文本编辑器打开文件，若传mimeTextPlain，重点是一定把文件当作文本打开）
-// x 废弃使用返回值了，改用页面是否可见来判断了）返回值若为true，代表editor修改并保存了文件，否则没保存。最近文件列表页面可根据此值决定是否从editor返回后刷新页面
+// x 废弃使用返回值了，改用页面是否可见来判断了）返回值若为true，代表editor修改并保存了文件。最近文件列表页面可根据此值决定是否从editor返回后刷新页面
 Future<bool> openWithInternalEditor(
   String path, {
   required String? mime,
