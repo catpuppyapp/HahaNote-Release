@@ -1820,7 +1820,8 @@ class Repo {
       throw AppException("Repo id not match");
     }
 
-    if(!supportedRepoFormatVersions.contains(repoInfo.repoFormatVersion)) {
+    // 客户端必须同时支持远程和本地仓库版本才行
+    if(!supportedRepoFormatVersions.contains(repoInfo.repoFormatVersion) || !supportedRepoFormatVersions.contains(remoteRepoInfo.repoFormatVersion)) {
       // 由于旧版没检查格式，所以如果文件有大变化，比如把files.map和msg.map和obj.pfs整合到一起了，
       // 那为了确保旧版不会再使用旧格式的files.map，应将其重命名或删除，
       // 这样若用户降级使用旧版，虽没不支持的格式版本的提示，但也会报错而终止同步，不至于损坏远程仓库
@@ -1828,11 +1829,15 @@ class Repo {
       throw AppException("Unsupported repo version '${repoInfo.repoFormatVersion}', please update app to latest then try again");
     }
 
-    // 如果仓库是旧版，升级仓库格式，这里会立刻上传仓库info！不会先放 syncCache，更新后旧版不兼容的客户端立刻作废
+    // 如果本地或远程仓库格式不是最新版本，则更新（这样判断不精确，因为若有一方是最新版本，直接覆盖另一方就行，可避免一次上传或下载，但那样判断条件太复杂）
     final latestRepoFormatVersion = supportedRepoFormatVersions.last;
-    if(repoInfo.repoFormatVersion < latestRepoFormatVersion) {
-      repoInfo.repoFormatVersion = latestRepoFormatVersion;
-      await _writeRepoInfoToSyncCacheAndWillPushDir(repoInfo, contentKeyData, tempDir);
+    if(repoInfo.repoFormatVersion < latestRepoFormatVersion || remoteRepoInfo.repoFormatVersion < latestRepoFormatVersion) {
+      // 比较本地和远程repoinfo，谁版本更新则要谁，仓库格式版本大的优先，若相同，则比较最后更新时间
+      final willUseRepoInfo = repoInfo.repoFormatVersion > remoteRepoInfo.repoFormatVersion
+          ? repoInfo : (repoInfo.updateTime.utcMs > remoteRepoInfo.updateTime.utcMs ? repoInfo : remoteRepoInfo);
+      willUseRepoInfo.repoFormatVersion = latestRepoFormatVersion;
+      willUseRepoInfo.updateTime = TimeData.now();
+      await _writeRepoInfoToSyncCacheAndWillPushDir(willUseRepoInfo, contentKeyData, tempDir);
     }
 
     // userId和当前登录的用户id不匹配（后续压缩包也会检查若id不匹配拒绝压缩和解压缩）
