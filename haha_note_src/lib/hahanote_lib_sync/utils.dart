@@ -11,6 +11,18 @@ import 'package:hahanote_app/hahanote_lib_sync/storage/repo/sync.dart';
 import 'package:hahanote_app/hahanote_lib_sync/storage/utils.dart';
 
 
+// 伪随机数生成器全局共用一个实例，不容易冲突
+// 常见 PRNG 的工作方式是：
+// - 初始化实例时，设置内部状态或种子。
+// - 每次调用 nextInt() 等方法，推进内部状态并生成下一个随机数。
+// - 新建实例则重新初始化状态。
+// 所以，如果用同一实例，即使在循环中也不容易发生碰撞，
+// 但如果每次都新建，假如新建时间相近或受其他因素影响导致seed一样，这时调用next()得到的值就和上一个实例一样
+final appRandomUnsafeInstance = Random();
+
+// 这个调用的native实现，即使每次都调用此函数，也未必会创建新实例，不过还是用单例吧
+final appRandomSafeInstance = Random.secure();
+
 // const randomCharCandidates = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 // 禁用大写字母，不然如果创建文件或目录，windows和dropbox都不区分大小写，可能会出错，只要尝试次数足够多，有可能出错，就等于一定会出错，所以必须规避
 const randomCharCandidates = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -59,10 +71,9 @@ Future<void> createDir(String path) async {
 //   }
 // }
 
-int random(int start, int endInclusive) {
-  return start +
-      Random().nextInt(endInclusive - start + 1); // start <= n <= end
-}
+// int random(int start, int endInclusive) {
+//   return start + appRandomInstance.nextInt(endInclusive - start + 1); // start <= n <= end
+// }
 
 // must ensure `value` is uint32
 // big edian
@@ -124,7 +135,7 @@ List<int> randomBytesSafe(int length) {
 }
 
 // List<int> randomBytes(int length) {
-//   final rng = Random.secure();
+//   final rng = appRandomSafeInstance;
 //   final b = <int>[];
 //   for (var i = 0; i < length; i++) {
 //     b.add(rng.nextInt(256));
@@ -145,11 +156,11 @@ String _genRandomString(Random rand, int length, {String prefix='', String suffi
 }
 
 String randomString(int length, {String prefix='', String suffix = ''}) {
-  return _genRandomString(Random.secure(), length, prefix: prefix, suffix: suffix);
+  return _genRandomString(appRandomSafeInstance, length, prefix: prefix, suffix: suffix);
 }
 
 String randomStringUnsafeButFaster(int length, {String prefix='', String suffix = ''}) {
-  return _genRandomString(Random(), length, prefix: prefix, suffix: suffix);
+  return _genRandomString(appRandomUnsafeInstance, length, prefix: prefix, suffix: suffix);
 }
 
 Future<void> writeToFile(String filePath, Stream<List<int>> data) async {
