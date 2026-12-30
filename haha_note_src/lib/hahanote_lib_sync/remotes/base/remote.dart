@@ -4597,7 +4597,8 @@ abstract class Remote implements ClosableSession {
       }
     }
 
-    if(smallObjFiles.length < limitCount) {
+
+    if(smallObjFiles.isEmpty || smallObjFiles.length < limitCount) {
       return false;
     }
 
@@ -4698,12 +4699,15 @@ abstract class Remote implements ClosableSession {
     // 倒序遍历，这样按索引删除时先删索引大的元素不会影响它前面的元素位置
     for(int i = lastIdx; i >= 0; i--) {
       final packFile = pfs.packFiles[i];
-
-      if(packFile.delLen < 0) {
-        throw RemoteException("packFile: ${packFile.name}, less than 0, maybe data broken.");
+      // 这里不用判断del是否异常(比如小于0)，上传前会检查，若有错根本不会上传，这边是开始会话时执行的，是下载，所以必然没错
+      // 只处理包含逻辑删除条目的packFile
+      if(packFile.delLen < 1) {
+        continue;
       }
 
-      if(packFile.delLen > 0 && packFile.len - packFile.delLen < lessLenDel) {
+      // 这里的逻辑可以调整，比如如果delLen超过100M，则强制删除，
+      // 不过一般不会有那么大的文件，而且随时间退移，旧的pack往往都会被删，所以问题不大
+      if(packFile.len - packFile.delLen < lessLenDel) {
         objFilesNeedClean.add(Pair(i, packFile));
       }
 
@@ -4713,11 +4717,13 @@ abstract class Remote implements ClosableSession {
       }
     }
 
-    if(objFilesNeedClean.length < limitCount) {
+
+    // 注意：这个判定，即使文件全部逻辑删除了，但如果不满足限定数量，还是不会执行真删除的，所以就算仓库全清回收站全清，依然有pack文件也正常
+    if(objFilesNeedClean.isEmpty || objFilesNeedClean.length < limitCount) {
       return;
     }
 
-    // clean small packs
+    // clean unused packs
     final pfsType = RemoteDataType.objectsPfs;
     final pfsSaveDir = await getPfsSaveDirForPush(pfsType, tempDir);
     // 若使用此值，copy再用，别改原对象
@@ -4740,10 +4746,13 @@ abstract class Remote implements ClosableSession {
       needDeletePaths!.add(RepoPathPlaceHolder.replacePrefixForRemote(this, remotePath).toUnixPathStr());
       pfs.packFiles.removeAt(idxInPfsPackFiles);
 
-      if(packFile.len < 1) {
+      if(packFile.len - packFile.delLen < 1) {
         // 空packFile，无需拷贝，直接添加到删除列表，提交会话时删除即可
         continue;
       }
+
+
+      // 有需要写入的item的packFile
 
       // 下载小pack，整合到大pack，最后添加大pack到待上传列表，提交会话时上传
       final tempDownloadedFile = await downloadPackFileToFetchCacheIfNeeded(pfsType, packFile, tempDir, forceFindFromPushDir: true);
@@ -4752,18 +4761,20 @@ abstract class Remote implements ClosableSession {
         final newFileName = ObjPackFileStorage.genPackName();
         // 在pushdir创建，查找时也会从这找，闭环了，操作的是同一个文件
         newPackFile = File(p.join(pfsSaveDir.absolute.path, newFileName));
+        await ObjPackFile.initFile(newPackFile);
+
         needPushPaths!.add(newPackFile.absolute.path);
 
         newObjPackFile = ObjPackFile(name: newFileName);
         pfs.packFiles.add(newObjPackFile);
       }
 
+
       // 取出未删除的items，追加到集合，写入到pack文件
       for(final item in packFile.items) {
         if(item.isDeled()) {
           continue;
         }
-
 
         await appendStreamToFile(newPackFile!, ObjPackFile.getItemData(tempDownloadedFile, item));
 
@@ -4784,11 +4795,12 @@ abstract class Remote implements ClosableSession {
   Future<void> dataCheckBeforeCommitSession() async {
     // 简单检查下有无损坏的obj pack
     final pfs = objectsPfs!;
+    // 这个倒序正序其实没差
     final lastIdx = pfs.packFiles.length - 1;
     for(int i = lastIdx; i >= 0; i--) {
       final packFile = pfs.packFiles[i];
 
-      if(packFile.delLen < 0) {
+      if(packFile.delLen < 0 || packFile.len - packFile.delLen < 0) {
         throw RemoteException("packFile: ${packFile.name}, less than 0, maybe data broken.");
       }
     }

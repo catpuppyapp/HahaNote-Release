@@ -116,6 +116,7 @@ class SyncConfig {
 
   int getActualSmallPackFileMergedLimitSizeInBytes() {
     // 10485760=10MiB, 6291456=6MiB
+    // 6MiB同步小的文本文件的话，1万个应该没问题
     return smallPackFileMergedLimitSizeInBytes ?? 6291456;
   }
 
