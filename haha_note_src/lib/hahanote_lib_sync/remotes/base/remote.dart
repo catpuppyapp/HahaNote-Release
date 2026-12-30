@@ -606,7 +606,7 @@ abstract class Remote implements ClosableSession {
 
   // 要删除的远程文件，一般是合并过后可删除的ObjPackFile的远程路径，存入这里的路径期望是用 RepoPathPlaceHolder.replacePrefixForRemote 替换过的
   Set<String>? needDeletePaths;
-  // 要推送的远程文件，一般是合并过小ObjPackFile后创建的大pack文件，里面是本地路径，flushPushCache时打包一起送走即可
+  // 要推送到远程的本地文件绝对路径，一般是合并过小ObjPackFile后创建的大pack文件，里面是本地路径，flushPushCache时打包一起送走即可
   Set<String>? needPushPaths;
 
   bool mergedSmallPacks = false;
@@ -4725,6 +4725,7 @@ abstract class Remote implements ClosableSession {
       // 这里的逻辑可以调整，比如如果delLen超过100M，则强制删除，
       // 不过一般不会有那么大的文件，而且随时间退移，旧的pack往往都会被删，所以问题不大
       if(packFile.len - packFile.delLen < lessLenDel) {
+        // 如果逻辑可用长度小于指定长度，则需要清理，指定长度应小点，几乎文件快全都逻辑删除了再清，不然频繁清，浪费性能，但频繁清可省空间，所以这其实也是空间换时间
         objFilesNeedClean.add(Pair(i, packFile));
       }
 
@@ -4753,6 +4754,7 @@ abstract class Remote implements ClosableSession {
     for(final sof in objFilesNeedClean) {
       final idxInPfsPackFiles = sof.first;
       final packFile = sof.second;
+      // 执行到这，远程旧pack文件肯定要删，先添加到待删除列表
       // pfs文件和pack文件在同一目录，把pfs文件重命名改成pack文件名即是pack文件路径
       final remotePath = pfsPath.copyThenRename(packFile.name);
       needDeletePaths!.add(RepoPathPlaceHolder.replacePrefixForRemote(this, remotePath).toUnixPathStr());
@@ -4795,6 +4797,12 @@ abstract class Remote implements ClosableSession {
         newObjPackFile.len += item.len;
         newObjPackFile.items.add(item);
       }
+
+      // 这里判断没必要，若为空，顶多上传个空文件到远程，而且，即使抛异常也没意义，因为数据已经损坏了
+      // if(newObjPackFile.items.isEmpty) {
+        // 如果执行到这里，代表：pack的长度减去逻辑删除长度非0，代表至少有一个未删除obj item，但实际上没有
+        // throw RemoteException("")
+      // }
     }
 
     // 标记true，明面上代表清数据了，隐藏含义代表push dir可能有pack文件

@@ -682,8 +682,8 @@ class SyncInfo implements JsonByteStream {
 
   SyncInfo({int? state, this.msg = '', TimeData? time, TimeData? remoteRepoObjsCleanedAt, this.syncedFilesCount = 0})
     : state = state ?? SyncInfoState.started,
-      // 如果新建，整成空时间，不要用当前时间，会误以为刚同步过，不好
-        remoteRepoObjsCleanedAt = remoteRepoObjsCleanedAt ?? TimeData(),
+      remoteRepoObjsCleanedAt = remoteRepoObjsCleanedAt ?? TimeData(),
+      // 如果新建，整成空时间，不要用当前时间，否则会误以为刚同步过，不好
       time = time ?? TimeData();
 
   factory SyncInfo.fromJson(Map<String, dynamic> json) => _$SyncInfoFromJson(json);

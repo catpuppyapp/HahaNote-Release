@@ -728,7 +728,7 @@ class ObjPackItem {
 
   // 0 no, 1 deleted
   // 这个不用bool值是考虑json的问题，用布尔占字符太多，true至少4个字节，用0和1只需1，还有名字，叫del而不是isDel也是这个原因
-  int del;
+  // int del;
   // 不要直接用这个，用相关方法
   // 一旦创建不要修改，因为以后可能会把obj pfs 映射成set以避免foreach查找条目来提升性能，
   // 如果修改这个，那么set和list关联的对象就不一样了，通过set查找再修改就无效了
@@ -737,8 +737,8 @@ class ObjPackItem {
 
   Map<String, dynamic> extra;
 
-  ObjPackItem({this.ver = 1, this.oid = '', this.type = '', this.offset = 0, this.len = 0, this.rc = 0, this.del = 0, TimeData? ctime,
-    Set<ObjRef>? refs,
+  ObjPackItem({this.ver = 1, this.oid = '', this.type = '', this.offset = 0, this.len = 0, this.rc = 0, TimeData? ctime,
+    // Set<ObjRef>? refs,
     Map<String, dynamic>? extra})
   : ctime = ctime ?? TimeData.now(),
     // refs = refs ?? {},
@@ -749,30 +749,24 @@ class ObjPackItem {
   Map<String, dynamic> toJson() => _$ObjPackItemToJson(this);
 
   void addRc({final int count = 1, required ObjPackFile packFile}) {
+    final beforeRc = rc;
+    rc+=count;
+
     if(rc < 0) {
       throw AppException("object pack item in packFile '${packFile.name}', offset '$offset', reference count less than 0, this can be means data error");
     }
 
-    final beforeRc = rc;
-    rc+=count;
 
-    if(beforeRc > 0) { // 之前是有效引用，条目未逻辑删除
-      if(rc < 1 && del == 0) {  // 现在变无效引用了，且之前没删除过，标记为逻辑删除
-        del = 1;
-        // del的作用是为了避免重复加packFile.delLen，没这个flag不好判断
-        packFile.delLen += len;  // 增加pack file已删除字节数
-      }
-    }else {  // 之前是无效引用
-      if(rc > 0 && del == 1) {  // 现在变有效引用了，而且之前是删除，取消逻辑删除标志
-        // restored after deleted
-        del = 0;
-        packFile.delLen -= len;  // 减少pack file已删除字节数
-      }
+    if(beforeRc > 0 && rc < 1) { // 之前是有效引用，条目未逻辑删除
+      // del的作用是为了避免重复加packFile.delLen，没这个flag不好判断
+      packFile.delLen += len;  // 增加pack file已删除字节数
+    }else if(beforeRc < 1 && rc > 0) {  // 之前是无效引用
+      packFile.delLen -= len;  // 减少pack file已删除字节数
     }
   }
 
   bool isDeled() {
-    return del == 1;
+    return rc < 1;
   }
 
   // addRc的时候就顺便处理了

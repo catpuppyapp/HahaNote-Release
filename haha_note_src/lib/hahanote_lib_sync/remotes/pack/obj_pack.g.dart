@@ -52,7 +52,6 @@ ObjPackItem _$ObjPackItemFromJson(Map<String, dynamic> json) => ObjPackItem(
   offset: (json['offset'] as num?)?.toInt() ?? 0,
   len: (json['len'] as num?)?.toInt() ?? 0,
   rc: (json['rc'] as num?)?.toInt() ?? 0,
-  del: (json['del'] as num?)?.toInt() ?? 0,
   ctime: json['ctime'] == null
       ? null
       : TimeData.fromJson(json['ctime'] as Map<String, dynamic>),
@@ -68,7 +67,6 @@ Map<String, dynamic> _$ObjPackItemToJson(ObjPackItem instance) =>
       'len': instance.len,
       'ctime': instance.ctime.toJson(),
       'rc': instance.rc,
-      'del': instance.del,
       'extra': instance.extra,
     };
 
