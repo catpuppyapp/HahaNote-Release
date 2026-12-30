@@ -77,6 +77,11 @@ class SyncConfig {
   //    上传的文件必然都是必须上传的，不需要考虑流量浪费的问题了，所以 packFileMaxLenInBytes 以后不用了，
   //    取而代之的是小包合并机制，之前可能同步10次，8次慢，新方法可能同步10次，1次慢，而且这一次不一定比那8次慢总合很多，所以划算。
   int? smallPackFileMergedLimitSizeInBytes;
+  // 从pack file删除数据时，如果删除后，packFile的大小小于等于此值，则执行删除，否则仅逻辑删除，pack文件保持不动，若后续往pack文件写入数据，则会覆盖旧数据
+  // 此值不应太大，尤其网速慢时
+  // use `getActualRemoveBytesFromRealPackFileIfItLessThanInBytes` to get value, it can use app default value when user not set it (when value be null use default)
+  // 用 `getActualRemoveBytesFromRealPackFileIfItLessThanInBytes` 获取值, 能保证用户没设置此值时使用app默认值（值为null时使用默认）
+  int? removeBytesFromRealPackFileIfItLessThanInBytes;
 
   SyncConfig({
     this.dropboxSingleUploadMaxSizeInBytes,
@@ -94,6 +99,7 @@ class SyncConfig {
     // 这两个不设默认值，null，这样若用户没改过，则一直跟随app内置设置
     this.smallPackFileLimitCount,
     this.smallPackFileMergedLimitSizeInBytes,
+    this.removeBytesFromRealPackFileIfItLessThanInBytes,
   });
 
 
@@ -115,6 +121,10 @@ class SyncConfig {
 
   int getActualDropboxSingleUploadMaxSizeInBytes() {
     return dropboxSingleUploadMaxSizeInBytes ?? _defaultDropboxSingleUploadMaxSizeInBytes;
+  }
+
+  int getActualRemoveBytesFromRealPackFileIfItLessThanInBytes() {
+    return removeBytesFromRealPackFileIfItLessThanInBytes ?? 500;
   }
 
   // 这个只读，不要改，若改，使用update

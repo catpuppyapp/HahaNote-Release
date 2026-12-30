@@ -22,6 +22,8 @@ SyncConfig _$SyncConfigFromJson(Map<String, dynamic> json) => SyncConfig(
   smallPackFileLimitCount: (json['smallPackFileLimitCount'] as num?)?.toInt(),
   smallPackFileMergedLimitSizeInBytes:
       (json['smallPackFileMergedLimitSizeInBytes'] as num?)?.toInt(),
+  removeBytesFromRealPackFileIfItLessThanInBytes:
+      (json['removeBytesFromRealPackFileIfItLessThanInBytes'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$SyncConfigToJson(SyncConfig instance) =>
@@ -39,4 +41,6 @@ Map<String, dynamic> _$SyncConfigToJson(SyncConfig instance) =>
       'smallPackFileLimitCount': instance.smallPackFileLimitCount,
       'smallPackFileMergedLimitSizeInBytes':
           instance.smallPackFileMergedLimitSizeInBytes,
+      'removeBytesFromRealPackFileIfItLessThanInBytes':
+          instance.removeBytesFromRealPackFileIfItLessThanInBytes,
     };

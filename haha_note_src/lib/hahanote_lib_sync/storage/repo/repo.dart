@@ -1459,6 +1459,7 @@ class Repo {
       }
     }
 
+    final requireMergeSmallOrDelUnusedPacks = lastSyncInfo.needCleanRemoteObjs();
     final sessionId = await remote.sessionStart(
       "sync",
       "sync data",
@@ -1466,7 +1467,7 @@ class Repo {
       tempDir,
       throwIfInterrupted: throwIfSyncCanceled,
 
-      requireMergeSmallPacks: true,
+      requireMergeSmallOrDelUnusedPacks: requireMergeSmallOrDelUnusedPacks,
       isLockRenewaling: isLockRenewaling,
       remoteSessionCommitBegin: remoteSessionCommitBegin,
       remoteSessionCommitEnd: remoteSessionCommitEnd,
@@ -1721,7 +1722,8 @@ class Repo {
 
       lastSyncInfo.updateToSuccess(
         msg: syncResult.brief(historyNodeType: syncHistoryNodeType),
-        remoteFilesCount: remoteFilesCount
+        remoteFilesCount: remoteFilesCount,
+        remoteObjsCleaned: requireMergeSmallOrDelUnusedPacks,
       );
 
         // 拷贝files map到filesBak目录，然后移除syncHistory里没有的files map文件
@@ -3455,7 +3457,7 @@ class Repo {
           'download file with cache',
           contentKeyData!,
           tempDir!,
-          requireMergeSmallPacks: false,
+          requireMergeSmallOrDelUnusedPacks: false,
           // requireFetchPfs: true,
           // x 提交下，没毛病）不管sync的事，若数据没移动完成，有错，无所谓，同步后重试就行了
           // commitSyncCache: false,
@@ -4349,7 +4351,7 @@ class Repo {
       tempDir,
       throwIfInterrupted: throwIfInterrupted,
 
-      requireMergeSmallPacks: false,
+      requireMergeSmallOrDelUnusedPacks: false,
       isLockRenewaling: isLockRenewaling,
       remoteSessionCommitBegin: remoteSessionCommitBegin,
       remoteSessionCommitEnd: remoteSessionCommitEnd,

@@ -636,8 +636,10 @@ class ObjPackFile {
   
   List<ObjPackItem> items;
 
+  /// 逻辑删除的长度，删除item时，先不真删除，积累到一定数量再真删，然后重置此值
+  int delLen;
 
-  ObjPackFile({this.ver = 1, this.name = '', this.len = 0, this.hash = '', List<ObjPackItem>? items})
+  ObjPackFile({this.ver = 1, this.name = '', this.len = 0, this.hash = '', this.delLen = 0, List<ObjPackItem>? items})
   : items = items ?? [];
 
 
@@ -724,6 +726,8 @@ class ObjPackItem {
   // 整体引用数，为0时删除对象
   int rc;
 
+  // 0 no, 1 deleted
+  int del;
   // 不要直接用这个，用相关方法
   // 一旦创建不要修改，因为以后可能会把obj pfs 映射成set以避免foreach查找条目来提升性能，
   // 如果修改这个，那么set和list关联的对象就不一样了，通过set查找再修改就无效了
@@ -732,7 +736,7 @@ class ObjPackItem {
 
   Map<String, dynamic> extra;
 
-  ObjPackItem({this.ver = 1, this.oid = '', this.type = '', this.offset = 0, this.len = 0, this.rc = 0, TimeData? ctime,
+  ObjPackItem({this.ver = 1, this.oid = '', this.type = '', this.offset = 0, this.len = 0, this.rc = 0, this.del = 0, TimeData? ctime,
     Set<ObjRef>? refs,
     Map<String, dynamic>? extra})
   : ctime = ctime ?? TimeData.now(),
@@ -743,9 +747,38 @@ class ObjPackItem {
 
   Map<String, dynamic> toJson() => _$ObjPackItemToJson(this);
 
-  void addRc([final int count = 1]) {
+  void addRc({final int count = 1, required ObjPackFile packFile}) {
+    // 增加rc，且之前item已逻辑删除
+    if(count > 0 && del == 1 && rc < 1) {
+      // restored after deleted
+      rc = 0;
+      del = 0;
+      packFile.delLen -= len;
+    }else if(count < 0 && del == 0 && rc < 1) {
+      // count < 0代表减rc；del==0代表之前文件从未被逻辑删除；rc < 1代表文件已经被逻辑删除了，综合起来代表 文件初次被逻辑删除
+      // first time deleted
+      rc = 0;
+      del = 1;
+      packFile.delLen += len;
+    }
+
     rc+=count;
   }
+
+  bool isDeled() {
+    return del == 1;
+  }
+
+  // addRc的时候就顺便处理了
+  // void markAsDeleted(ObjPackFile packFile) {
+  //   if(del == 1) {
+  //     return;
+  //   }
+  //
+  //   rc = 0;
+  //   del = 1;
+  //   packFile.delLen += len;
+  // }
 
   // 可以直接给addRc传负数
   // void delRc([final int count = 1]) {

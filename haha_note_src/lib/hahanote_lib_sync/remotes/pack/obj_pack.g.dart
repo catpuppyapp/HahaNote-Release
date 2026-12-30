@@ -29,6 +29,7 @@ ObjPackFile _$ObjPackFileFromJson(Map<String, dynamic> json) => ObjPackFile(
   name: json['name'] as String? ?? '',
   len: (json['len'] as num?)?.toInt() ?? 0,
   hash: json['hash'] as String? ?? '',
+  delLen: (json['delLen'] as num?)?.toInt() ?? 0,
   items: (json['items'] as List<dynamic>?)
       ?.map((e) => ObjPackItem.fromJson(e as Map<String, dynamic>))
       .toList(),
@@ -41,6 +42,7 @@ Map<String, dynamic> _$ObjPackFileToJson(ObjPackFile instance) =>
       'len': instance.len,
       'hash': instance.hash,
       'items': instance.items.map((e) => e.toJson()).toList(),
+      'delLen': instance.delLen,
     };
 
 ObjPackItem _$ObjPackItemFromJson(Map<String, dynamic> json) => ObjPackItem(
@@ -50,6 +52,7 @@ ObjPackItem _$ObjPackItemFromJson(Map<String, dynamic> json) => ObjPackItem(
   offset: (json['offset'] as num?)?.toInt() ?? 0,
   len: (json['len'] as num?)?.toInt() ?? 0,
   rc: (json['rc'] as num?)?.toInt() ?? 0,
+  del: (json['del'] as num?)?.toInt() ?? 0,
   ctime: json['ctime'] == null
       ? null
       : TimeData.fromJson(json['ctime'] as Map<String, dynamic>),
@@ -65,6 +68,7 @@ Map<String, dynamic> _$ObjPackItemToJson(ObjPackItem instance) =>
       'len': instance.len,
       'ctime': instance.ctime.toJson(),
       'rc': instance.rc,
+      'del': instance.del,
       'extra': instance.extra,
     };
 

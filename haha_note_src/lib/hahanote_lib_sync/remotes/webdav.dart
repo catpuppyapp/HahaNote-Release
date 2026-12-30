@@ -80,6 +80,9 @@ class Webdav extends Remote {
 
   @override
   Future<void> downloadToFile(FilePath path, File file, TempDir tempDir) async {
+    if(path.toUnixPathStr().contains("ehw7vh9d74dnjf3pb521rodhkey1.pack")) {
+      throw "怎么回事？";
+    }
     final fullPath = await preHandlePath(path, makeSureParentExists: false);
     // fix 下载路径末尾无 / 导致下载失败
     var fullPathStr = _appendPathSeparatorIfIsDir(fullPath, false);

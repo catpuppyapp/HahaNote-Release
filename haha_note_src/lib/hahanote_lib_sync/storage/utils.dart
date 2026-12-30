@@ -174,6 +174,20 @@ Future<void> appendStreamToFile(File file, Stream<List<int>> data) async {
   await ioSink.close();
 }
 
+Future<void> writeStreamToFileAtPos(File file, Stream<List<int>> data, {required int startIdxInclusive}) async {
+  // append or writeOnlyAppend，可设置位置插入数据，后续数据会直接覆盖，两者区别在于append能读能写，后者只能写；不要用write和writeOnly，会清文件
+  final saf = await file.open(mode: FileMode.writeOnlyAppend);
+  try {
+    await saf.setPosition(startIdxInclusive);
+    await for(final b in data) {
+      await saf.writeFrom(b);
+    }
+  }catch(e, st) {
+    await saf.close();
+    rethrow;
+  }
+}
+
 T? mapGetOrNull<T>(Map<String, dynamic> map, String key) {
   final value = map[key];
   // null is 任何类型 都返回false，即使是可空类型，例如 null is Object?，也返回false，

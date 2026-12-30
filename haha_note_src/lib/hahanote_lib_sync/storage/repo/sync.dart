@@ -677,10 +677,13 @@ class SyncInfo implements JsonByteStream {
   // 已上传的文件数量，包含已删除条目（在已删除页面可见，若在已删除页面删除对应条目，则不会再包含）
   int syncedFilesCount;
 
+  // 上次对远程仓库的obj执行删除或合并的时间
+  TimeData remoteRepoObjsCleanedAt;
 
-  SyncInfo({int? state, this.msg = '', TimeData? time, this.syncedFilesCount = 0})
+  SyncInfo({int? state, this.msg = '', TimeData? time, TimeData? remoteRepoObjsCleanedAt, this.syncedFilesCount = 0})
     : state = state ?? SyncInfoState.started,
       // 如果新建，整成空时间，不要用当前时间，会误以为刚同步过，不好
+        remoteRepoObjsCleanedAt = remoteRepoObjsCleanedAt ?? TimeData(),
       time = time ?? TimeData();
 
   factory SyncInfo.fromJson(Map<String, dynamic> json) => _$SyncInfoFromJson(json);
@@ -689,7 +692,7 @@ class SyncInfo implements JsonByteStream {
 
   @override
   String toString() {
-    return 'state: $state, msg: $msg, time: $time, syncedFilesCount: $syncedFilesCount';
+    return 'state: $state, msg: $msg, time: $time, remoteRepoObjsCleanedAt: $remoteRepoObjsCleanedAt, syncedFilesCount: $syncedFilesCount';
   }
 
   String lastSyncAtStr() {
@@ -698,12 +701,13 @@ class SyncInfo implements JsonByteStream {
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
-          other is SyncInfo && runtimeType == other.runtimeType &&
-              state == other.state && msg == other.msg && time == other.time && syncedFilesCount == other.syncedFilesCount;
+    identical(this, other) ||
+      other is SyncInfo && runtimeType == other.runtimeType &&
+        state == other.state && msg == other.msg && time == other.time &&
+        remoteRepoObjsCleanedAt == other.remoteRepoObjsCleanedAt && syncedFilesCount == other.syncedFilesCount;
 
   @override
-  int get hashCode => Object.hash(state, msg, time, syncedFilesCount);
+  int get hashCode => Object.hash(state, msg, time, remoteRepoObjsCleanedAt, syncedFilesCount);
 
 
   @override
@@ -715,12 +719,16 @@ class SyncInfo implements JsonByteStream {
     return SyncInfo.fromJson(jsonDecode(await getJsonStrFromByteStream(byteStream)));
   }
 
-  void updateToSuccess({String msg = '', required int remoteFilesCount}) {
+  void updateToSuccess({String msg = '', required int remoteFilesCount, required bool remoteObjsCleaned}) {
     // 这里不更新时间，写入文件时再更新
     // time = TimeData.now();
     this.msg = msg;
     state = SyncInfoState.finished;
     syncedFilesCount = remoteFilesCount;
+
+    if(remoteObjsCleaned) {
+      remoteRepoObjsCleanedAt = TimeData.now();
+    }
   }
 
   void updateToError({required bool rollbackSuccess, required String msg, required int remoteFilesCount}) {
@@ -729,6 +737,10 @@ class SyncInfo implements JsonByteStream {
     syncedFilesCount = remoteFilesCount;
   }
 
+  bool needCleanRemoteObjs() {
+    //259200000等于3天
+    return TimeData.now().utcMs - remoteRepoObjsCleanedAt.utcMs > 259200000;
+  }
 }
 
 

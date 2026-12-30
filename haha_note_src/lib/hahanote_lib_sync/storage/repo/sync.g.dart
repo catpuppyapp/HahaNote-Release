@@ -116,6 +116,11 @@ SyncInfo _$SyncInfoFromJson(Map<String, dynamic> json) => SyncInfo(
   time: json['time'] == null
       ? null
       : TimeData.fromJson(json['time'] as Map<String, dynamic>),
+  remoteRepoObjsCleanedAt: json['remoteRepoObjsCleanedAt'] == null
+      ? null
+      : TimeData.fromJson(
+          json['remoteRepoObjsCleanedAt'] as Map<String, dynamic>,
+        ),
   syncedFilesCount: (json['syncedFilesCount'] as num?)?.toInt() ?? 0,
 );
 
@@ -124,6 +129,7 @@ Map<String, dynamic> _$SyncInfoToJson(SyncInfo instance) => <String, dynamic>{
   'msg': instance.msg,
   'time': instance.time.toJson(),
   'syncedFilesCount': instance.syncedFilesCount,
+  'remoteRepoObjsCleanedAt': instance.remoteRepoObjsCleanedAt.toJson(),
 };
 
 JsonStrSet _$JsonStrSetFromJson(Map<String, dynamic> json) => JsonStrSet(
