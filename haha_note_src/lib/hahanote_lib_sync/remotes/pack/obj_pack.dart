@@ -125,7 +125,8 @@ class ObjPackFileStorage implements JsonByteStream {
   }
 
   static String genPackName() {
-    // 忘记为什么用索引做文件名了，傻还是懒？不过后来我决定删空pack了，所以不再用索引做名了，否则顺序会乱
+    // 之前并没删除文件的机制，空pack会保留，所以索引永远递增，
+    // 因此我当时直接用索引命名了，但后来决定删除空pack，所以改用随机文件名了
     // e.g. '0.pack'
     // return "$index$packFileNameExtension";
 

@@ -40,6 +40,8 @@ import 'package:hahanote_app/hahanote_lib_sync/utils.dart';
 import 'package:path/path.dart' as p;
 import 'package:webdav_client/webdav_client.dart' as webdav_client;
 
+import '../../../ext/iterable_ext.dart';
+
 part 'remote.g.dart';
 
 const _TAG = "remote.dart";
@@ -360,8 +362,20 @@ class RemoteDataType {
 
 // 这些任务有可能因网络等问题中断，稍后重新执行，所以应该保证重复执行不会出错且结果相同（即保证 幂等）
 class SyncTaskType {
+  // 我想起来为什么之前只有renameBatch了，因为删除时若不存在对应条目很多平台是会报错的！
+  // 所以我没实现删除，只实现了重命名，重命名前配合检查待重命名目录下的文件列表，
+  // 来实现只重命名存在的文件，从而避免出错
   static final renameBatch = "renameBatch";
-  static final deleteBatch = "deleteBatch";
+
+  // 不用 SyncTaskType.deleteBatch 的理由(15301608)：不需要了，改成根据pfs表删不存在于其中的.pack文件了，若用这个删除任务，无法保证重复执行不报错，还得额外判断，算了
+  // 这个任务无法保证一定全部删除，所以没必要放到任务列表，放了也无法保证一定全部删除，
+  // 并不是不能实现保证全删，而是代价太高，如果针对每个条目尝试删除，或者先判断是否存在再删除，能提高删除成功率，
+  // 但太费流量，而且这个没必要放到远程仓库的syncCache，不然可能会在任务恢复后针对所有条目再次发出删除请求，
+  // 比如中止同步然后重新同步，之前中止的时候可能已经删了9个文件，甚至10个全删了，下次同步还会尝试删除这10个文件，
+  // 在同步完成时，尝试删除一下目标条目即可，若失败，顶多残留文件，renameBatch任务可通过一次性查询列出实际存在的文件，
+  // 再针对性重命名避免出错，删除操作也能效仿，而且目前只删objPfs目录下的文件，所以确实可以这么弄，但那样就不需要这个任务了，
+  // 直接在合并小包时，查下远程pfs目录下哪些文件不再pfs表里，然后同步完成时调用下删除就行了。
+  // static final deleteBatch = "deleteBatch";
 }
 
 class SyncTaskState {
@@ -1289,10 +1303,11 @@ abstract class Remote implements ClosableSession {
       info.addTask(SyncTask(type: SyncTaskType.renameBatch, data: SyncTaskDataRenameBatch(items: pushedPaths).toJson()));
     }
 
+    // 不用这个了，理由，搜: 15301608
     // 要删除的是小obj对象文件，由于名字改成随机生成了，而且推送时现在直接新建obj了，所以不可能和rename任务的路径重复，因此无需做判断
-    if(needDeletePaths?.isNotEmpty == true) {
-      info.addTask(SyncTask(type: SyncTaskType.deleteBatch, data: SyncTaskDataDeleteBatch(items: needDeletePaths!).toJson()));
-    }
+    // if(needDeletePaths?.isNotEmpty == true) {
+    //   info.addTask(SyncTask(type: SyncTaskType.deleteBatch, data: SyncTaskDataDeleteBatch(items: needDeletePaths!).toJson()));
+    // }
 
     // 本地的 tempDir/pushCache/willPush/syncCache/info.enc
     final file = await getFileAndMakeSureParentDirExist(
@@ -1431,9 +1446,11 @@ abstract class Remote implements ClosableSession {
     for(final t in info.tasks) {
       if(t.type == SyncTaskType.renameBatch) {
         renamePairs.addAll(SyncTaskDataRenameBatch.fromJson(t.data).items);
-      }else if(t.type == SyncTaskType.deleteBatch) {
-        needDeletePaths.addAll(SyncTaskDataDeleteBatch.fromJson(t.data).items);
       }
+      // 不用这个了，理由搜: 15301608
+      // else if(t.type == SyncTaskType.deleteBatch) {
+      //   needDeletePaths.addAll(SyncTaskDataDeleteBatch.fromJson(t.data).items);
+      // }
     }
 
     if(renamePairs.isEmpty && needDeletePaths.isEmpty) {
@@ -1598,6 +1615,7 @@ abstract class Remote implements ClosableSession {
         try {
           await deleteBatch(needDeletePaths!.map((item) => RemoteFileSimple(false, FilePath.fromString(item))).toList());
         }catch(e, st) {
+          // 失败也无妨，尝试删除即可，这个是用来删obj的.pack文件的，若本次失败，下次发现存在未被引用的.pack，会重新尝试删除
           App.logger.debug(_TAG, "delete files failed, if files did not exists, you can ignore this error (19334442).\n$e\n$st");
         }
       }
@@ -4628,6 +4646,7 @@ abstract class Remote implements ClosableSession {
     // merge small packs
     final pfsType = RemoteDataType.objectsPfs;
     final pfsSaveDir = await getPfsSaveDirForPush(pfsType, tempDir);
+    // 若使用此值，copy再用，别改原对象
     final pfsPath = remoteObjectsPfsPath();
     if(needDeletePaths == null) {
       needDeletePaths = {};
@@ -4684,6 +4703,21 @@ abstract class Remote implements ClosableSession {
     // 更新pfs对象为最新
     pfs.updateContentId(lastObjectsPfsContentId);
     objPfsFindResultMap = await pfs.toFindResultMap();
+
+    // 列出远程 pfs目录下文件，把不存在于pfs表的pack文件都删除
+    // 不太确定listFile是否会改入参对象，所以生成个新的给它用，
+    // 注意这个查询的是pfs所在目录而不是pfs文件的路径，所以不能直接用之前的pfsPath（查的是它的父路径）
+    final filesInRemotePfsDir = await listFiles(remotePfsObjectsRootPath());
+    for(final item in filesInRemotePfsDir) {
+      // 只删 .pack 文件
+      if(!item.name.endsWith(packFileNameExtension)) {
+        continue;
+      }
+
+      if(pfs.packFiles.firstWhereOrNull((it) => it.name == item.name) == null) {
+        needDeletePaths!.add(RepoPathPlaceHolder.replacePrefixForRemote(this, pfsPath.copyThenRename(item.name)).toUnixPathStr());
+      }
+    }
   }
 
 }
