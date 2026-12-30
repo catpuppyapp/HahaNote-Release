@@ -3399,6 +3399,9 @@ abstract class Remote implements ClosableSession {
     // throwIfObjDeRefsMapIsNotClean();
 
     if(pfsChanged) {
+      // 因为objpfs和resultMap引用相同packFiles和packItems实例，所以不需重新生成，更新下contentId即可
+      // 注意：上面的代码并不会删除packFile或item，只是更新计数，所以直接更新resultmap的contentId没问题，
+      // 但如果以后会删除packFile或item，就必须重新生成resultMap才能用了
       objectsPfs.updateContentId(lastObjectsPfsContentId);
       objPfsFindResultMap.contentId = objectsPfs.contentId;
     }

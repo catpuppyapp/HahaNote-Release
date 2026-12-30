@@ -109,8 +109,8 @@ class SyncConfig {
   }
 
   int getActualSmallPackFileMergedLimitSizeInBytes() {
-    // 10485760=10MiB
-    return smallPackFileMergedLimitSizeInBytes ?? 10_485_760;
+    // 10485760=10MiB, 6291456=6MiB
+    return smallPackFileMergedLimitSizeInBytes ?? 6291456;
   }
 
   int getActualDropboxSingleUploadMaxSizeInBytes() {
