@@ -883,8 +883,9 @@ export default function App() {
       <header className="toolbar">
         <div className="brand">
           <span className="filename">
+            {/* 看保存按钮是否可用就知道有没保存了，不需要文件名加星号 */}
+            {/* {dirty ? "* " : ""} */}
             {filename}
-            {dirty ? " *" : ""}
           </span>
           <span className="filepath">
             {filePath}
