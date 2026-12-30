@@ -746,11 +746,13 @@ abstract class Remote implements ClosableSession {
       await runTaskConcurrencyIfAllow(downTasks, isRead: true);
 
       if(requireMergeSmallOrDelUnusedPacks && commitSyncCache && requireFetchObjPfs) {
-        // 这个会影响syncCache，所以如果 commitSyncCache 为 false 的话，最好别执行
-        final merged = await mergeSmallObjPacks(tempDir: tempDir);
-        // 若没合并，则执行清理无用obj items的任务
-        // 合并小pack和清理无用object item，每次同步，两个操作只执行一个，避免浪费太多时间
-        if(!merged) {
+        // 随机执行1个任务，避免浪费太多时间，同时执行也没问题，经过测试，不会出错
+        if(appRandomUnsafeInstance.nextBool()) {
+          // 这个会影响syncCache，所以如果 commitSyncCache 为 false 的话，最好别执行
+          await mergeSmallObjPacks(tempDir: tempDir);
+        }else {
+          // 若没合并，则执行清理无用obj items的任务
+          // x 同时执行好像性能影响也不大) 合并小pack和清理无用object item，每次同步，两个操作只执行一个，避免浪费太多时间
           await removeUnusedObjItems(tempDir);
         }
       }
@@ -4639,9 +4641,11 @@ abstract class Remote implements ClosableSession {
         needPushPaths!.add(newPackFile.absolute.path);
         await tempDownloadedFile.rename(newPackFile.absolute.path);
         newObjPackFile = ObjPackFile(name: newFileName);
+        newObjPackFile.ver = packFile.ver;
         newObjPackFile.len = packFile.len;
         newObjPackFile.hash = packFile.hash;
         newObjPackFile.items = packFile.items;
+        newObjPackFile.delLen = packFile.delLen;
         pfs.packFiles.add(newObjPackFile);
       }else {
         // 追加
@@ -4664,9 +4668,25 @@ abstract class Remote implements ClosableSession {
     pfs.updateContentId(lastObjectsPfsContentId);
     objPfsFindResultMap = await pfs.toFindResultMap();
 
-    // 列出远程 pfs目录下文件，把不存在于pfs表的pack文件都删除，
-    // 删除不保证成功 且 必须在syncCache info上传到远程后再执行，不然有可能删除了文件，而同步中止，仓库损坏
+    return true;
+  }
 
+  Future<void> removeUnusedObjItems(TempDir tempDir) async {
+    final pfs = objectsPfs;
+    if(pfs == null) {
+      return;
+    }
+
+    // 若使用此值，copy再用，别改原对象
+    final pfsPath = remoteObjectsPfsPath();
+    if(needDeletePaths == null) {
+      needDeletePaths = {};
+    }
+
+
+    // BEGIN: 删除无用对象1：列出远程 pfs目录下文件，把不存在于pfs表的pack文件都删除，
+
+    // 删除不保证成功 且 必须在syncCache info上传到远程后再执行，不然有可能删除了文件，而同步中止，仓库损坏
     // 不太确定listFile是否会改入参对象，所以生成个新的给它用，
     // 注意这个查询的是pfs所在目录而不是pfs文件的路径，所以不能直接用之前的pfsPath（查的是它的父路径）
     final filesInRemotePfsDir = await listFiles(remotePfsObjectsRootPath());
@@ -4677,18 +4697,15 @@ abstract class Remote implements ClosableSession {
       }
 
       if(pfs.packFiles.firstWhereOrNull((it) => it.name == item.name) == null) {
+        // cleanedUnusedPacks = true;  // 这里，逻辑上应该设为真，但实际上，由于这个变量是用来判断是否需要从will push dir查询pack文件的，而这里只是删除远程文件，不影响本地的push dir，所以，实际上不用标
         needDeletePaths!.add(RepoPathPlaceHolder.replacePrefixForRemote(this, pfsPath.copyThenRename(item.name)).toUnixPathStr());
       }
     }
+    // END: 删除无用对象1
 
-    return true;
-  }
 
-  Future<void> removeUnusedObjItems(TempDir tempDir) async {
-    final pfs = objectsPfs;
-    if(pfs == null) {
-      return;
-    }
+
+    // BEGIN: 删除无用对象2：查询标记为逻辑删除的items，执行物理删除
 
     final lessLenDel = SyncConfig.getConfig().getActualRemoveBytesFromRealPackFileIfItLessThanInBytes();
     final limitCount = SyncConfig.getConfig().getActualSmallPackFileLimitCount();
@@ -4726,11 +4743,6 @@ abstract class Remote implements ClosableSession {
     // clean unused packs
     final pfsType = RemoteDataType.objectsPfs;
     final pfsSaveDir = await getPfsSaveDirForPush(pfsType, tempDir);
-    // 若使用此值，copy再用，别改原对象
-    final pfsPath = remoteObjectsPfsPath();
-    if(needDeletePaths == null) {
-      needDeletePaths = {};
-    }
 
     if(needPushPaths == null) {
       needPushPaths = {};
@@ -4752,7 +4764,7 @@ abstract class Remote implements ClosableSession {
       }
 
 
-      // 有需要写入的item的packFile
+      // 有需要写入的item的packFile，执行到这，必然有item需要拷贝，必然需要创建packFile
 
       // 下载小pack，整合到大pack，最后添加大pack到待上传列表，提交会话时上传
       final tempDownloadedFile = await downloadPackFileToFetchCacheIfNeeded(pfsType, packFile, tempDir, forceFindFromPushDir: true);
@@ -4778,20 +4790,25 @@ abstract class Remote implements ClosableSession {
 
         await appendStreamToFile(newPackFile!, ObjPackFile.getItemData(tempDownloadedFile, item));
 
+        // 这两个偏移量，先后顺序不能变，必须先用旧的加item偏移再更新packfile的偏移
         item.offset += newObjPackFile.len;
         newObjPackFile.len += item.len;
         newObjPackFile.items.add(item);
       }
     }
 
+    // 标记true，明面上代表清数据了，隐藏含义代表push dir可能有pack文件
     cleanedUnusedPacks = true;
+    // END: 删除无用对象2
 
     // 更新pfs对象为最新
     pfs.updateContentId(lastObjectsPfsContentId);
     objPfsFindResultMap = await pfs.toFindResultMap();
 
+
   }
 
+  // 这里的判定必须严谨，不然上传的数据有误会损坏本地和远程仓库数据
   Future<void> dataCheckBeforeCommitSession() async {
     // 简单检查下有无损坏的obj pack
     final pfs = objectsPfs!;
@@ -4801,7 +4818,25 @@ abstract class Remote implements ClosableSession {
       final packFile = pfs.packFiles[i];
 
       if(packFile.delLen < 0 || packFile.len - packFile.delLen < 0) {
-        throw RemoteException("packFile: ${packFile.name}, less than 0, maybe data broken.");
+        throw RemoteException("err code: 19905527, err: packFile '${packFile.name}', less than 0, if upload this file, repo data will broken.");
+      }
+
+      bool haveDeletedObjItem = false;
+      for(final item in packFile.items) {
+        if(item.isDeled() || item.rc < 1) {
+          haveDeletedObjItem = true;
+          break;
+        }
+      }
+
+      // obj items明明有删除的，但包含它的pack file认为没有
+      if(haveDeletedObjItem && packFile.delLen < 1) {
+        throw RemoteException("err code: 16214132, err: packFile '${packFile.name}', have deleted items, but object file length indicate no items deleted, if upload this file, repo data will broken.");
+      }
+
+      // obj items明明没有删除的，但包含它的pack file认为有
+      if(!haveDeletedObjItem && packFile.delLen > 0) {
+        throw RemoteException("err code: 12674616, err: packFile '${packFile.name}', have not deleted items, but object file length indicate have items deleted, if upload this file, repo data will broken.");
       }
     }
   }
