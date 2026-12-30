@@ -2119,7 +2119,7 @@ abstract class Remote implements ClosableSession {
     // final path = [...base2.value, randomString(32, prefix: prefix, suffix: suffix)];
     // return FilePath(value: path);
 
-    return base2.copyAbs().append(randomString(24, prefix: prefix, suffix: suffix));
+    return base2.copyAbs().append(randomStringUnsafeButFaster(20, prefix: prefix, suffix: suffix));
   }
 
   // 路径为在remote仓库目录的 pfs/files/pfs.enc
@@ -3573,11 +3573,12 @@ abstract class Remote implements ClosableSession {
 
         final packFileName = p.basename(packFilePath);
 
-        // 前缀示例： msg_0.pack_，之后会追加上随机字符串.temp，最终文件名可能是：msg_0.pack_abc122随机字符串.temp
+        // 前缀示例： obj_pack_，之后会追加上随机字符串.temp，最终文件名可能是：obj_pack_abc122随机字符串.temp
         uploadTasks.add(() =>
           uploadFileToSyncCache(
             File(packFilePath),
-            tempNamePrefix: "${dirName}_${packFileName}_",
+            // pack文件名可能会很长，随机生成的文件名本来也很长，所以，这里不用pack文件名了，加个pack前缀即可
+            tempNamePrefix: "${dirName}_pack_",
             onFinish: (tempPath) async {
               final pair = FilePathPair();
               pair.left = tempPath;
