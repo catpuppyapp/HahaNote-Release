@@ -4627,7 +4627,7 @@ abstract class Remote implements ClosableSession {
       needDeletePaths!.add(RepoPathPlaceHolder.replacePrefixForRemote(this, remotePath).toUnixPathStr());
       pfs.packFiles.removeAt(idxInPfsPackFiles);
 
-      if(packFile.len < 1) {
+      if(packFile.isEmpty()) {
         // 空packFile，无需拷贝，直接添加到删除列表，提交会话时删除即可
         continue;
       }
@@ -4650,13 +4650,14 @@ abstract class Remote implements ClosableSession {
       }else {
         // 追加
         await appendStreamToFile(newPackFile!, tempDownloadedFile.openRead(ObjPackFile.headerLen()));
-        final offsetForAppendedItem = newObjPackFile.len;
+        final packFileLenBeforeAppendItems = newObjPackFile.len;
         // 追加总长度
         newObjPackFile.len += packFile.len;
+        newObjPackFile.delLen += packFile.delLen;
         // 逐个item追加，并更新item偏移量
         // 跑题：这种长度固定的东西整合到一起时，用offset和长度好过用起始和结束索引，因为后者需要维护两个值，前者只需维护一个
         for(final item in packFile.items) {
-          item.offset += offsetForAppendedItem;
+          item.offset += packFileLenBeforeAppendItems;
           newObjPackFile.items.add(item);
         }
       }
@@ -4760,13 +4761,14 @@ abstract class Remote implements ClosableSession {
       needDeletePaths!.add(RepoPathPlaceHolder.replacePrefixForRemote(this, remotePath).toUnixPathStr());
       pfs.packFiles.removeAt(idxInPfsPackFiles);
 
-      if(packFile.len - packFile.delLen < 1) {
+      if(packFile.isLogicallyEmpty()) {
         // 空packFile，无需拷贝，直接添加到删除列表，提交会话时删除即可
         continue;
       }
 
 
-      // 有需要写入的item的packFile，执行到这，必然有item需要拷贝，必然需要创建packFile
+      // 执行到这，必然有item需要拷贝到packFile，必然需要创建packFile
+
 
       // 下载小pack，整合到大pack，最后添加大pack到待上传列表，提交会话时上传
       final tempDownloadedFile = await downloadPackFileToFetchCacheIfNeeded(pfsType, packFile, tempDir, forceFindFromPushDir: true);
@@ -4792,8 +4794,8 @@ abstract class Remote implements ClosableSession {
 
         await appendStreamToFile(newPackFile!, ObjPackFile.getItemData(tempDownloadedFile, item));
 
-        // 这两个偏移量，先后顺序不能变，必须先用旧的加item偏移再更新packfile的偏移
-        item.offset += newObjPackFile.len;
+        // 偏移量和长度追加，先后顺序不能变，必须先用旧的加item偏移再更新packfile的偏移
+        item.offset = newObjPackFile.len;
         newObjPackFile.len += item.len;
         newObjPackFile.items.add(item);
       }
@@ -4831,7 +4833,7 @@ abstract class Remote implements ClosableSession {
 
       bool haveDeletedObjItem = false;
       for(final item in packFile.items) {
-        if(item.isDeled() || item.rc < 1) {
+        if(item.isDeled()) {
           haveDeletedObjItem = true;
           break;
         }
@@ -4839,12 +4841,12 @@ abstract class Remote implements ClosableSession {
 
       // obj items明明有删除的，但包含它的pack file认为没有
       if(haveDeletedObjItem && packFile.delLen < 1) {
-        throw RemoteException("err code: 16214132, err: packFile '${packFile.name}', have deleted items, but object file length indicate no items deleted, if upload this file, repo data will broken.");
+        throw RemoteException("err code: 16214132, err: packFile '${packFile.name}', have deleted items, but object file deleted length indicate no items deleted, if upload this file, repo data will broken.");
       }
 
       // obj items明明没有删除的，但包含它的pack file认为有
       if(!haveDeletedObjItem && packFile.delLen > 0) {
-        throw RemoteException("err code: 12674616, err: packFile '${packFile.name}', have not deleted items, but object file length indicate have items deleted, if upload this file, repo data will broken.");
+        throw RemoteException("err code: 12674616, err: packFile '${packFile.name}', have not deleted items, but object file deleted length indicate have items deleted, if upload this file, repo data will broken.");
       }
     }
   }

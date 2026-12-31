@@ -3103,6 +3103,11 @@ class _MyHomePageState extends MyPageState<MyHomePage> {
         // }
       }catch(e, st) {
         App.logger.debug(_TAG, "open repo err: $e\n$st");
+
+        // 仓库打开出错，说明仓库已经不是仓库了，清掉之前同步错误信息，
+        // 若不清，则会在同步出错，重建仓库后显示已经失效的错误信息
+        setSyncErrText(repoEntity, "");
+
         setState(() {
           openRepoErrMsg = e.toString();
           openRepoErrException = e;

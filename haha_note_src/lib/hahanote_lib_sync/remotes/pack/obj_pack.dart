@@ -627,7 +627,8 @@ class ObjPackFile {
   int ver;
   /// 关联的实际的文件的名字，0.pack 1.pack 之类的
   final String name;
-  /// 所有数据的总长度，不包含二进制文件header字节数（例如magic，就属于header，其大小是不包含在内的）
+  /// 所有数据的总长度，包括delLen，不包含二进制文件header字节数（例如magic，就属于header，其大小是不包含在内的）
+  /// len - delLen即逻辑上未删除的数据的总长度
   int len;
   
   /// 下载数据时，下载清单，如果本地有对应文件，验证下hash是否匹配，若匹配，不需要重新下载文件，
@@ -697,6 +698,14 @@ class ObjPackFile {
 
   bool isEmpty() {
     return len < 1;
+  }
+
+  bool isNotEmpty() {
+    return !isEmpty();
+  }
+
+  bool isLogicallyEmpty() {
+    return len - delLen < 1;
   }
 
   static int headerLen() {

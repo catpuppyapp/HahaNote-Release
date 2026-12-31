@@ -1459,6 +1459,7 @@ class Repo {
       }
     }
 
+    // final requireMergeSmallOrDelUnusedPacks = true;  // test
     final requireMergeSmallOrDelUnusedPacks = lastSyncInfo.needCleanRemoteObjs();
     final sessionId = await remote.sessionStart(
       "sync",

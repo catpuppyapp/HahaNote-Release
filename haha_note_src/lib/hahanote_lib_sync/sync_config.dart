@@ -111,6 +111,7 @@ class SyncConfig {
   int getActualSmallPackFileLimitCount() {
     // 建议为10，至少为2。
     // 若小于等于1，也会触发合并，但会很频繁，没意义，具体没测试，总之此值至少为2。
+    // return smallPackFileLimitCount ?? 2;  // test
     return smallPackFileLimitCount ?? 10;
   }
 
@@ -125,6 +126,7 @@ class SyncConfig {
   }
 
   int getActualRemoveBytesFromRealPackFileIfItLessThanInBytes() {
+    // return removeBytesFromRealPackFileIfItLessThanInBytes ?? 1200;  // test
     return removeBytesFromRealPackFileIfItLessThanInBytes ?? 500;
   }
 
