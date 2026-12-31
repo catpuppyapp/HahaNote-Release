@@ -7,9 +7,12 @@ import 'package:hahanote_app/hahanote_lib_sync/serialization/json.dart';
 import 'package:hahanote_app/hahanote_lib_sync/serialization/stream.dart';
 import 'package:hahanote_app/hahanote_lib_sync/time/time_data.dart';
 
-import '../../utils.dart' show getJsonStrFromByteStream;
+import '../../utils.dart' show getJsonStrFromByteStream, randomString;
 
 part 'repo_info.g.dart';
+
+// hnv3 == haha note v3
+const _v3IdPrefix = "hnv3-";
 
 @myJsonSerializable
 class RepoInfo implements JsonByteStream {
@@ -73,6 +76,33 @@ class RepoInfo implements JsonByteStream {
     final rawData = await encryptedData.decryptThenUncompress(contentKeyData);
 
     return await fromJsonByteStream(rawData);
+  }
+
+  bool isV3Id() {
+    return id.startsWith(_v3IdPrefix);
+  }
+
+  bool oldIdEqualsToV3IdValue(String oldId) {
+    return oldId == getV3IdVaule();
+  }
+
+  String? getV3IdVaule() {
+    final arr = id.split(_v3IdPrefix);  // 若是v3id，会拆分出包含两个元素的数组，索引1为空字符串，索引2为id
+    if(arr.length != 2) {
+      return null;
+    }
+
+    return arr[1];
+  }
+
+  void updateIdFormatIfNeed() {
+    if(!isV3Id()) {
+      id = "$_v3IdPrefix$id";
+    }
+  }
+
+  static String genNewId() {
+    return "${_v3IdPrefix}${randomString(20)}";
   }
 
 }

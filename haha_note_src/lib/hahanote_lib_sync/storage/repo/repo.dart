@@ -55,7 +55,16 @@ const _TAG = "repo.dart";
 // 需要考虑在什么时机执行版本升级，不过是升的一方考虑，所以日后升在说，
 // 应该在同步时，收尾阶段，改下repoinfo的版本，和其他修改了类型的数据版本（例如改了pfs表），
 // 然后走正常流程上传到syncCache就行
-const supportedRepoFormatVersions = [1, 2];
+// 版本介绍：
+// v1: 最初发布版
+// v2: 改进了同步机制，延迟删除和合并小包，减少同步时间
+// v3: v1版检测仓库版本的代码写错了，导致新旧客户端混用时，旧版客户端会绕过仓库版本判定，
+//     覆盖掉新版客户端上传的远程仓库数据，进而损坏数据，
+//     于是，为避免v1仓库格式和新版混用而升级了仓库id格式，
+//     升级后，v1版本的客户端会因id不匹配报错，升级app到最新版可解决，
+//     后续若更改仓库格式，直接增加版本号即可，不再需要更新id
+const supportedRepoFormatVersions = [1, 2, 3];
+
 
 // status of local repo
 abstract class RepoStatusVal {
@@ -817,7 +826,7 @@ class Repo {
   }
 
   Future<void> initRepoInfo(TempDir tempDir) async {
-    final repoInfo = RepoInfo(id: VersionOid.randomOid().value, repoName: repoName, userId: App.emptyUserId);
+    final repoInfo = RepoInfo(id: RepoInfo.genNewId(), repoName: repoName, userId: App.emptyUserId);
     await pushRepoInfo(repoInfo, await getContentKey(), tempDir, true);
   }
 
@@ -1816,11 +1825,20 @@ class Repo {
 
     // 本地和远程仓库id不匹配
     if(repoInfo.id != remoteRepoInfo.id) {
-      if(App.devModeOn) {
-        App.logger.debug(_TAG, "Repo id not match, local: '${repoInfo.id}', remote: '${remoteRepoInfo.id}', err code: 17868122");
-      }
+      bool idValueEquals = false;
+      if(remoteRepoInfo.isV3Id()) {
+        idValueEquals = remoteRepoInfo.oldIdEqualsToV3IdValue(repoInfo.id);
+      }else if(repoInfo.isV3Id()) {
+        idValueEquals = repoInfo.oldIdEqualsToV3IdValue(remoteRepoInfo.id);
+      } //else 两个都是v3id且不相等，或者两个都是不v3id且不相等
 
-      throw AppException("Repo id not match");
+      if(!idValueEquals) {
+        if(App.devModeOn) {
+          App.logger.debug(_TAG, "Repo id not match, local: '${repoInfo.id}', remote: '${remoteRepoInfo.id}', err code: 17868122");
+        }
+
+        throw AppException("Repo id not match");
+      }
     }
 
     // 客户端必须同时支持远程和本地仓库版本才行
@@ -1840,6 +1858,8 @@ class Repo {
           ? repoInfo : (repoInfo.updateTime.utcMs > remoteRepoInfo.updateTime.utcMs ? repoInfo : remoteRepoInfo);
       willUseRepoInfo.repoFormatVersion = latestRepoFormatVersion;
       willUseRepoInfo.updateTime = TimeData.now();
+      willUseRepoInfo.updateIdFormatIfNeed();
+
       await _writeRepoInfoToSyncCacheAndWillPushDir(willUseRepoInfo, contentKeyData, tempDir);
     }
 
