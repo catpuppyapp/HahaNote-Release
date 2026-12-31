@@ -1906,6 +1906,8 @@ class Repo {
     final RepoInfo repoInfo,
     final KeyData contentKeyData,
     final TempDir tempDir, {
+
+    // 若false，将不会拷贝到willPush目录，也不会推送到远程
     required final bool copyToWillPushDir,
   }) async {
     final encryptedData = await EncryptedData.compressThenEncrypt(repoInfo.toJsonByteStream(), contentKeyData);
