@@ -267,6 +267,7 @@ class ObjPackFileStorage implements JsonByteStream {
     Map<String, dynamic>? extraForPackItem,
   }) async {
     if(refsCount < 1) {
+      // 引用计数小于1代表正在创建一个根本没被引用的object，无意义，应该报错
       throw AppException("can't add an obj without ref count, obj oid is '$oid', refsCount is '$refsCount', err code: 15882920");
     }
 
@@ -757,6 +758,14 @@ class ObjPackItem {
 
   Map<String, dynamic> toJson() => _$ObjPackItemToJson(this);
 
+  // 注意：绝对不能创建对象后调用此方法更新rc，例如，以下代码是错误的：
+  // final objItem = ObjPackItem();
+  // objItem.addRc();
+  //
+  // 应该在创建对象时传入初始rc值，例如，以下是正确代码：
+  // final objItem = ObjPackItem(rc: 1);
+  //
+  // 若不遵从以上规则，将会错误更新当前实例所属的packFile.delLen，导致仓库数据损坏
   void addRc({final int count = 1, required ObjPackFile packFile}) {
     final beforeRc = rc;
     rc+=count;
