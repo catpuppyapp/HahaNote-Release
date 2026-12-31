@@ -1824,25 +1824,26 @@ class Repo {
     final remoteRepoInfo = await RepoInfo.decrypt(contentKeyData, remoteRepoInfoTempFile);
 
     // 本地和远程仓库id不匹配
+    // 由于远程仓库无状态，不能自己更新，所以如果不匹配，必然是其中一个客户端推送的，
+    // 所以这时，一个客户端和远程为最新，其他客户端同步时才会发生id不匹配，
+    // 所以，远程id要么相等，都是旧的，然后升级，要么就不相等，远程为最新，
+    // 不会存在不相等且本地id更新的情况，如果发生这种情况，
+    // 说明id更新机制有bug，在其中一个客户端更新id版本后，又被某个客户端退回了旧版
     if(repoInfo.id != remoteRepoInfo.id) {
-      bool idValueEquals = false;
-      if(remoteRepoInfo.isV3Id()) {
-        idValueEquals = remoteRepoInfo.oldIdEqualsToV3IdValue(repoInfo.id);
-      }else if(repoInfo.isV3Id()) {
-        idValueEquals = repoInfo.oldIdEqualsToV3IdValue(remoteRepoInfo.id);
-      } //else 两个都是v3id且不相等，或者两个都是不v3id且不相等
-
-      if(!idValueEquals) {
-        if(App.devModeOn) {
-          App.logger.debug(_TAG, "Repo id not match, local: '${repoInfo.id}', remote: '${remoteRepoInfo.id}', err code: 17868122");
-        }
-
-        throw AppException("Repo id not match");
+      if(!remoteRepoInfo.isV3Id() || !remoteRepoInfo.v3IdEqualsToOldId(repoInfo.id)) {
+        final errMsg = "Repo id not match, local: '${repoInfo.id}', remote: '${remoteRepoInfo.id}', repo format maybe updated, please update app to latest then try again, err code: 17868122";
+        App.logger.debug(_TAG, errMsg);
+        throw AppException(errMsg);
       }
+
+      // 如果进入到这里且没抛异常，说明仓库版本更新了，repoInfo.formatVersion必然也不匹配，后面会升级，
+      // 如果仓库id匹配，formatVersion不一定匹配，如果formatVersion匹配，id格式一定匹配，值不一定匹配（因为不同仓库id不同）
     }
 
     // 客户端必须同时支持远程和本地仓库版本才行
-    if(!supportedRepoFormatVersions.contains(repoInfo.repoFormatVersion) || !supportedRepoFormatVersions.contains(remoteRepoInfo.repoFormatVersion)) {
+    if(!supportedRepoFormatVersions.contains(repoInfo.repoFormatVersion) ||
+        !supportedRepoFormatVersions.contains(remoteRepoInfo.repoFormatVersion)
+    ) {
       // 由于旧版没检查格式，所以如果文件有大变化，比如把files.map和msg.map和obj.pfs整合到一起了，
       // 那为了确保旧版不会再使用旧格式的files.map，应将其重命名或删除，
       // 这样若用户降级使用旧版，虽没不支持的格式版本的提示，但也会报错而终止同步，不至于损坏远程仓库
@@ -1852,15 +1853,18 @@ class Repo {
 
     // 如果本地或远程仓库格式不是最新版本，则更新（这样判断不精确，因为若有一方是最新版本，直接覆盖另一方就行，可避免一次上传或下载，但那样判断条件太复杂）
     final latestRepoFormatVersion = supportedRepoFormatVersions.last;
-    if(repoInfo.repoFormatVersion < latestRepoFormatVersion || remoteRepoInfo.repoFormatVersion < latestRepoFormatVersion) {
-      // 比较本地和远程repoinfo，谁版本更新则要谁，仓库格式版本大的优先，若相同，则比较最后更新时间
-      final willUseRepoInfo = repoInfo.repoFormatVersion > remoteRepoInfo.repoFormatVersion
-          ? repoInfo : (repoInfo.updateTime.utcMs > remoteRepoInfo.updateTime.utcMs ? repoInfo : remoteRepoInfo);
-      willUseRepoInfo.repoFormatVersion = latestRepoFormatVersion;
-      willUseRepoInfo.updateTime = TimeData.now();
-      willUseRepoInfo.updateIdFormatIfNeed();
+    if(remoteRepoInfo.repoFormatVersion < latestRepoFormatVersion) {
+      remoteRepoInfo.repoFormatVersion = latestRepoFormatVersion;
+      remoteRepoInfo.updateTime = TimeData.now();
+      remoteRepoInfo.updateIdFormatIfNeed();
 
-      await _writeRepoInfoToSyncCacheAndWillPushDir(willUseRepoInfo, contentKeyData, tempDir);
+      await _writeRepoInfoToSyncCacheAndWillPushDir(remoteRepoInfo, contentKeyData, tempDir, copyToWillPushDir: true);
+    }else if(repoInfo.repoFormatVersion < latestRepoFormatVersion) {
+      // 理论上执行到这，remoteRepoInfo.repoFormatVersion应大于等于本地支持的最新仓库格式版本，
+      // 但其实只可能等于，不可能大于，因为如果大于，说明本地客户端不支持对应仓库版本，会在之前就抛出异常
+
+      // 远程是最新仓库版本，本地是旧版，更新本地即可，不需要推送到远程
+      await _writeRepoInfoToSyncCacheAndWillPushDir(remoteRepoInfo, contentKeyData, tempDir, copyToWillPushDir: false);
     }
 
     // userId和当前登录的用户id不匹配（后续压缩包也会检查若id不匹配拒绝压缩和解压缩）
@@ -1901,8 +1905,9 @@ class Repo {
   Future<void> _writeRepoInfoToSyncCacheAndWillPushDir(
     final RepoInfo repoInfo,
     final KeyData contentKeyData,
-    final TempDir tempDir,
-  ) async {
+    final TempDir tempDir, {
+    required final bool copyToWillPushDir,
+  }) async {
     final encryptedData = await EncryptedData.compressThenEncrypt(repoInfo.toJsonByteStream(), contentKeyData);
     final tempFile = await tempDir.createTempFile();
     await writeStreamToFile(tempFile, encryptedData.toByteStream());
@@ -1912,7 +1917,10 @@ class Repo {
     final pathInSyncCache = p.join(localSyncCacheDirPath, repoInfoFileName);
     final fileInSyncCache = await getFileAndMakeSureParentDirExist(pathInSyncCache);
     await tempFile.rename(pathInSyncCache);
-    await fileInSyncCache.copy(p.join((await tempDir.pushCacheWillPushDir()).absolute.path, repoInfoFileName));
+
+    if(copyToWillPushDir) {
+      await fileInSyncCache.copy(p.join((await tempDir.pushCacheWillPushDir()).absolute.path, repoInfoFileName));
+    }
 
 
     // 如果是debug模式，输出明文到本地
