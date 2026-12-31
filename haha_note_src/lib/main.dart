@@ -1454,7 +1454,7 @@ class _MyHomePageState extends MyPageState<MyHomePage> {
                 PopupMenuItem(value: 'edit', child: Text(t.edit)),
                 PopupMenuItem(value: 'ignore', child: Text(t.ignore)),
                 PopupMenuItem(value: 'createKeepFileInEmptyDir', child: Text(t.keepEmptyDir)),
-                PopupMenuItem(value: 'packFileSize', child: Text(t.packFileSize)),
+                // PopupMenuItem(value: 'packFileSize', child: Text(t.packFileSize)),
                 PopupMenuItem(value: 'options', child: Text(t.options)),
                 PopupMenuItem(value: 'clean', child: Text(t.clean)),
                 PopupMenuItem(value: 'delete', child: Text(t.delete)),

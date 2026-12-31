@@ -385,14 +385,14 @@ class SettingsPageState extends State<SettingsPage> {
             },
           ),
 
-          ListTile(
-            leading: Icon(Icons.shopping_bag_outlined),
-            title: getTitle(t.packFileSize),
-            subtitle: getSubtitle(Fs.humanFriendlySize(_appConfig.syncConfig.packFileMaxLenInBytes)),
-            onTap: () async {
-              await _showUpdatePackFileSizeDialog();
-            },
-          ),
+          // ListTile(
+          //   leading: Icon(Icons.shopping_bag_outlined),
+          //   title: getTitle(t.packFileSize),
+          //   subtitle: getSubtitle(Fs.humanFriendlySize(_appConfig.syncConfig.packFileMaxLenInBytes)),
+          //   onTap: () async {
+          //     await _showUpdatePackFileSizeDialog();
+          //   },
+          // ),
           
           ListTile(
             leading: Icon(Icons.http),
