@@ -244,6 +244,7 @@ class _RepoStatusPageState extends SearchablePageState<RepoStatusPage> {
                   atLeastHandledOne = true;
                   selectedItems.clear();
                 }catch (e, st) {
+                  showMsgLong("err: $e");
                   // 若文件不存在，会报错
                   App.logger.debug(_TAG, "restore files err: $e\n$st");
                 }
