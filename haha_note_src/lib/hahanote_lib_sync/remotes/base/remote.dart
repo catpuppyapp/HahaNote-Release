@@ -658,6 +658,7 @@ abstract class Remote implements ClosableSession {
     final String actDesc,
     final KeyData contentKeyData,
     final TempDir tempDir, {
+    String? remoteDataDirPath,
     bool requireMergeSmallPacks = false,
     bool requireCleanUnusedPacks = false,
     // 可用来取消下载
@@ -756,7 +757,7 @@ abstract class Remote implements ClosableSession {
         if(requireCleanUnusedPacks) {
           // 若没合并，则执行清理无用obj items的任务
           // x 同时执行好像性能影响也不大) 合并小pack和清理无用object item，每次同步，两个操作只执行一个，避免浪费太多时间
-          await removeUnusedObjItems(tempDir);
+          await removeUnusedObjItems(remoteDataDirPath, tempDir);
         }
       }
 
@@ -4636,6 +4637,7 @@ abstract class Remote implements ClosableSession {
       }
 
       // 下载小pack，整合到大pack，最后添加大pack到待上传列表，提交会话时上传
+      // 注意：使用downloadToFetchCache()函数并且强制从pushDir查找是为了在本函数和clean或未来可能有的其他整理远程obj的函数混用时，能及时找到最新数据，如果只调用本函数且是在同步开始前调用，用普通的下载其实就足够了
       final tempDownloadedFile = await downloadPackFileToFetchCacheIfNeeded(pfsType, packFile, tempDir, forceFindFromPushDir: true);
       if(newObjPackFile == null || newObjPackFile.len > limitSize) {
         // 新建
@@ -4675,7 +4677,8 @@ abstract class Remote implements ClosableSession {
     return true;
   }
 
-  Future<void> removeUnusedObjItems(TempDir tempDir) async {
+  /// 若 [remoteDataDirPath] 非null，会尝试从本地的remote/objects目录查找对象，若无则下载pack，取出对象；若null，直接下载pack，再取出对象
+  Future<void> removeUnusedObjItems(String? remoteDataDirPath, TempDir tempDir) async {
     final pfs = objectsPfs;
     if(pfs == null) {
       return;
@@ -4774,7 +4777,6 @@ abstract class Remote implements ClosableSession {
 
 
       // 下载小pack，整合到大pack，最后添加大pack到待上传列表，提交会话时上传
-      final tempDownloadedFile = await downloadPackFileToFetchCacheIfNeeded(pfsType, packFile, tempDir, forceFindFromPushDir: true);
       if(newObjPackFile == null || newObjPackFile.len > limitSize) {
         // 新建
         final newFileName = ObjPackFileStorage.genPackName();
@@ -4795,7 +4797,22 @@ abstract class Remote implements ClosableSession {
           continue;
         }
 
-        await appendStreamToFile(newPackFile!, ObjPackFile.getItemData(tempDownloadedFile, item));
+        // 先从本地remote dir找对象，若无则下载
+        Stream<List<int>>? data;
+        if(remoteDataDirPath != null) {
+          final objInLocalRemoteDir = File(Repo.getLocalRemoteObjectPathByOidStr(remoteDataDirPath, item.oid));
+          if(await objInLocalRemoteDir.exists()) {
+            data = objInLocalRemoteDir.openRead();
+          }
+        }
+
+        if(data == null) {
+          // 注意：使用downloadToFetchCache()函数并且强制从pushDir查找是为了在本函数和clean或未来可能有的其他整理远程obj的函数混用时，能及时找到最新数据，如果只调用本函数且是在同步开始前调用，用普通的下载其实就足够了
+          final tempDownloadedFile = await downloadPackFileToFetchCacheIfNeeded(pfsType, packFile, tempDir, forceFindFromPushDir: true);
+          data = ObjPackFile.getItemData(tempDownloadedFile, item);
+        }
+
+        await appendStreamToFile(newPackFile!, data);
 
         // 偏移量和长度追加，先后顺序不能变，必须先用旧的加item偏移再更新packfile的偏移
         item.offset = newObjPackFile.len;

@@ -583,6 +583,7 @@ class Repo {
   }
 
   /// 通过obj的data.enc取出obj hash
+  /// 例如：00/aa/剩余的sha256hash/data.enc，取出路径00/aa/剩余的sha256hash，最终拼接出完整的sha256
   static String getLocalRemoteObjectOidStrByPath(String dataFilePath) {
     final pathArr = dataFilePath.replaceAll("\\", "/").split("/");
     final len = pathArr.length;
@@ -1468,6 +1469,8 @@ class Repo {
       }
     }
 
+    final remoteDataDirPath = getRemoteDataDirPath();
+
     // final requireMergeSmallOrDelUnusedPacks = true;  // test
     final requireMergeRemotePacks = lastSyncInfo.needMergeRemoteObjs();
     final requireCleanRemotePacks = lastSyncInfo.needCleanRemoteObjs();
@@ -1477,7 +1480,7 @@ class Repo {
       contentKeyData,
       tempDir,
       throwIfInterrupted: throwIfSyncCanceled,
-
+      remoteDataDirPath: remoteDataDirPath,
       requireMergeSmallPacks: requireMergeRemotePacks,
       requireCleanUnusedPacks: requireCleanRemotePacks,
       isLockRenewaling: isLockRenewaling,
@@ -1497,7 +1500,6 @@ class Repo {
       //   App.logger.debug(_TAG, "#sync(): force sync enabled, because flag file exists, reason is: ${await forceSyncFlagFile.readAsString()}");
       // }
 
-      final remoteDataDirPath = getRemoteDataDirPath();
       final workdirBasePath = path;
 
       final Index index;
