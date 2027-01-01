@@ -4776,7 +4776,10 @@ abstract class Remote implements ClosableSession {
       // 执行到这，必然有item需要拷贝到packFile，必然需要创建packFile
 
 
-      // 下载小pack，整合到大pack，最后添加大pack到待上传列表，提交会话时上传
+      // 创建新packFile用来存储未删除的items
+      // 初次执行到这里时，新packfile为null，必然创建文件，后续会继续往同一packfile追加，
+      // 直到新packfile大小超过limitSize，然后再创建新的packfile。。。如此循环。
+      // 所以整体逻辑就是把包含大量已删除元素的packfiles的未删除条目整理出来，拼接到全新的packfiles里，再上传
       if(newObjPackFile == null || newObjPackFile.len > limitSize) {
         // 新建
         final newFileName = ObjPackFileStorage.genPackName();
