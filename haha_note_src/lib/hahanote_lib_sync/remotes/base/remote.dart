@@ -658,7 +658,8 @@ abstract class Remote implements ClosableSession {
     final String actDesc,
     final KeyData contentKeyData,
     final TempDir tempDir, {
-    required bool requireMergeSmallOrDelUnusedPacks,
+    bool requireMergeSmallPacks = false,
+    bool requireCleanUnusedPacks = false,
     // 可用来取消下载
     required final ThrowIfInterrupted? throwIfInterrupted,
     // 若会话需要执行的操作不需要pfs和objMap，则传假即可，
@@ -745,12 +746,14 @@ abstract class Remote implements ClosableSession {
 
       await runTaskConcurrencyIfAllow(downTasks, isRead: true);
 
-      if(requireMergeSmallOrDelUnusedPacks && commitSyncCache && requireFetchObjPfs) {
+      if(commitSyncCache && requireFetchObjPfs) {
         // 随机执行1个任务，避免浪费太多时间，同时执行也没问题，经过测试，不会出错
-        if(appRandomUnsafeInstance.nextBool()) {
+        if(requireMergeSmallPacks) {
           // 这个会影响syncCache，所以如果 commitSyncCache 为 false 的话，最好别执行
           await mergeSmallObjPacks(tempDir: tempDir);
-        }else {
+        }
+
+        if(requireCleanUnusedPacks) {
           // 若没合并，则执行清理无用obj items的任务
           // x 同时执行好像性能影响也不大) 合并小pack和清理无用object item，每次同步，两个操作只执行一个，避免浪费太多时间
           await removeUnusedObjItems(tempDir);

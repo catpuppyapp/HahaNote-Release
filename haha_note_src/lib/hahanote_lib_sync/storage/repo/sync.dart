@@ -677,11 +677,15 @@ class SyncInfo implements JsonByteStream {
   // 已上传的文件数量，包含已删除条目（在已删除页面可见，若在已删除页面删除对应条目，则不会再包含）
   int syncedFilesCount;
 
-  // 上次对远程仓库的obj执行删除或合并的时间
+  // 上次对远程仓库的obj执行合并的时间
+  TimeData remoteRepoObjsMergedAt;
+
+  // 上次对远程仓库的无用obj执行删除的时间
   TimeData remoteRepoObjsCleanedAt;
 
-  SyncInfo({int? state, this.msg = '', TimeData? time, TimeData? remoteRepoObjsCleanedAt, this.syncedFilesCount = 0})
+  SyncInfo({int? state, this.msg = '', TimeData? time, TimeData? remoteRepoObjsMergedAt, TimeData? remoteRepoObjsCleanedAt, this.syncedFilesCount = 0})
     : state = state ?? SyncInfoState.started,
+      remoteRepoObjsMergedAt = remoteRepoObjsMergedAt ?? TimeData(),
       remoteRepoObjsCleanedAt = remoteRepoObjsCleanedAt ?? TimeData(),
       // 如果新建，整成空时间，不要用当前时间，否则会误以为刚同步过，不好
       time = time ?? TimeData();
@@ -692,7 +696,7 @@ class SyncInfo implements JsonByteStream {
 
   @override
   String toString() {
-    return 'state: $state, msg: $msg, time: $time, remoteRepoObjsCleanedAt: $remoteRepoObjsCleanedAt, syncedFilesCount: $syncedFilesCount';
+    return 'state: $state, msg: $msg, time: $time, remoteRepoObjsMergedAt: $remoteRepoObjsMergedAt, remoteRepoObjsCleanedAt: $remoteRepoObjsCleanedAt, syncedFilesCount: $syncedFilesCount';
   }
 
   String lastSyncAtStr() {
@@ -704,10 +708,12 @@ class SyncInfo implements JsonByteStream {
     identical(this, other) ||
       other is SyncInfo && runtimeType == other.runtimeType &&
         state == other.state && msg == other.msg && time == other.time &&
-        remoteRepoObjsCleanedAt == other.remoteRepoObjsCleanedAt && syncedFilesCount == other.syncedFilesCount;
+        remoteRepoObjsMergedAt == other.remoteRepoObjsMergedAt &&
+        remoteRepoObjsCleanedAt == other.remoteRepoObjsCleanedAt &&
+        syncedFilesCount == other.syncedFilesCount;
 
   @override
-  int get hashCode => Object.hash(state, msg, time, remoteRepoObjsCleanedAt, syncedFilesCount);
+  int get hashCode => Object.hash(state, msg, time, remoteRepoObjsMergedAt, remoteRepoObjsCleanedAt, syncedFilesCount);
 
 
   @override
@@ -719,12 +725,21 @@ class SyncInfo implements JsonByteStream {
     return SyncInfo.fromJson(jsonDecode(await getJsonStrFromByteStream(byteStream)));
   }
 
-  void updateToSuccess({String msg = '', required int remoteFilesCount, required bool remoteObjsCleaned}) {
+  void updateToSuccess({
+    String msg = '',
+    required int remoteFilesCount,
+    required bool remoteObjsMerged,
+    required bool remoteObjsCleaned,
+  }) {
     // 这里不更新时间，写入文件时再更新
     // time = TimeData.now();
     this.msg = msg;
     state = SyncInfoState.finished;
     syncedFilesCount = remoteFilesCount;
+
+    if(remoteObjsMerged) {
+      remoteRepoObjsMergedAt = TimeData.now();
+    }
 
     if(remoteObjsCleaned) {
       remoteRepoObjsCleanedAt = TimeData.now();
@@ -737,9 +752,15 @@ class SyncInfo implements JsonByteStream {
     syncedFilesCount = remoteFilesCount;
   }
 
-  bool needCleanRemoteObjs() {
+  bool needMergeRemoteObjs() {
     //259200000等于3天
-    return TimeData.now().utcMs - remoteRepoObjsCleanedAt.utcMs > 259200000;
+    // 建议合并频繁些，清理频率比合并低些，因为用户彻底删除文件往往不多，上传小文件往往多（笔记一般都是小文本文件）
+    return TimeData.now().utcMs - remoteRepoObjsMergedAt.utcMs > 259200000;
+  }
+
+  bool needCleanRemoteObjs() {
+    //604800000等于7天，建议比合并频率低些
+    return TimeData.now().utcMs - remoteRepoObjsCleanedAt.utcMs > 604800000;
   }
 }
 
