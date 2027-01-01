@@ -19,28 +19,33 @@ SyncConfig _$SyncConfigFromJson(Map<String, dynamic> json) => SyncConfig(
   proxyPassword: json['proxyPassword'] as String? ?? "",
   logLevel: (json['logLevel'] as num?)?.toInt() ?? LogLevel.warn,
   devModeOn: json['devModeOn'] as bool? ?? false,
-  smallPackFileLimitCount: (json['smallPackFileLimitCount'] as num?)?.toInt(),
-  smallPackFileMergedLimitSizeInBytes:
-      (json['smallPackFileMergedLimitSizeInBytes'] as num?)?.toInt(),
-  removeBytesFromRealPackFileIfItLessThanInBytes:
-      (json['removeBytesFromRealPackFileIfItLessThanInBytes'] as num?)?.toInt(),
+  mergeSmallPackFileLimitCount: (json['mergeSmallPackFileLimitCount'] as num?)
+      ?.toInt(),
+  mergeSmallPackFileLimitSizeInBytes:
+      (json['mergeSmallPackFileLimitSizeInBytes'] as num?)?.toInt(),
+  cleanUnusedItemsInPackLimitCount:
+      (json['cleanUnusedItemsInPackLimitCount'] as num?)?.toInt(),
+  cleanUnusedItemsInPackLimitSizeInBytes:
+      (json['cleanUnusedItemsInPackLimitSizeInBytes'] as num?)?.toInt(),
 );
 
-Map<String, dynamic> _$SyncConfigToJson(SyncConfig instance) =>
-    <String, dynamic>{
-      'dropboxSingleUploadMaxSizeInBytes':
-          instance.dropboxSingleUploadMaxSizeInBytes,
-      'packFileMaxLenInBytes': instance.packFileMaxLenInBytes,
-      'compressLevel': instance.compressLevel,
-      'proxyHost': instance.proxyHost,
-      'proxyPort': instance.proxyPort,
-      'proxyUser': instance.proxyUser,
-      'proxyPassword': instance.proxyPassword,
-      'logLevel': instance.logLevel,
-      'devModeOn': instance.devModeOn,
-      'smallPackFileLimitCount': instance.smallPackFileLimitCount,
-      'smallPackFileMergedLimitSizeInBytes':
-          instance.smallPackFileMergedLimitSizeInBytes,
-      'removeBytesFromRealPackFileIfItLessThanInBytes':
-          instance.removeBytesFromRealPackFileIfItLessThanInBytes,
-    };
+Map<String, dynamic> _$SyncConfigToJson(
+  SyncConfig instance,
+) => <String, dynamic>{
+  'dropboxSingleUploadMaxSizeInBytes':
+      instance.dropboxSingleUploadMaxSizeInBytes,
+  'packFileMaxLenInBytes': instance.packFileMaxLenInBytes,
+  'compressLevel': instance.compressLevel,
+  'proxyHost': instance.proxyHost,
+  'proxyPort': instance.proxyPort,
+  'proxyUser': instance.proxyUser,
+  'proxyPassword': instance.proxyPassword,
+  'logLevel': instance.logLevel,
+  'devModeOn': instance.devModeOn,
+  'mergeSmallPackFileLimitCount': instance.mergeSmallPackFileLimitCount,
+  'mergeSmallPackFileLimitSizeInBytes':
+      instance.mergeSmallPackFileLimitSizeInBytes,
+  'cleanUnusedItemsInPackLimitCount': instance.cleanUnusedItemsInPackLimitCount,
+  'cleanUnusedItemsInPackLimitSizeInBytes':
+      instance.cleanUnusedItemsInPackLimitSizeInBytes,
+};

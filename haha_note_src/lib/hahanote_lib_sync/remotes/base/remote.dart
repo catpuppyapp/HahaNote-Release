@@ -1,4 +1,3 @@
-import 'dart:collection';
 import 'dart:convert' show utf8, jsonEncode, jsonDecode;
 import 'dart:io';
 import 'dart:typed_data';
@@ -36,7 +35,6 @@ import 'package:hahanote_app/hahanote_lib_sync/storage/versioning/related_oids.d
 import 'package:hahanote_app/hahanote_lib_sync/storage/versioning/version.dart';
 import 'package:hahanote_app/hahanote_lib_sync/string_ext.dart';
 import 'package:hahanote_app/hahanote_lib_sync/sync_config.dart';
-import 'package:hahanote_app/hahanote_lib_sync/time/time_data.dart';
 import 'package:hahanote_app/hahanote_lib_sync/utils.dart';
 import 'package:path/path.dart' as p;
 import 'package:webdav_client/webdav_client.dart' as webdav_client;
@@ -643,7 +641,7 @@ abstract class Remote implements ClosableSession {
   }) async {
     await necessaryCheck();
     // this.packMaxLen = packMaxLen;
-    this.packMaxLen = SyncConfig.getConfig().getActualSmallPackFileMergedLimitSizeInBytes();
+    this.packMaxLen = SyncConfig.getConfig().getActualMergeSmallPackFileLimitSizeInBytes();
   }
 
   /// 必须先拿到远程的lock，才能开始 session，否则若多设备同时同步，会冲突导致数据错乱
@@ -4586,8 +4584,8 @@ abstract class Remote implements ClosableSession {
     // <在pfs.packFiles里的idx, objPackFile 对象>
     final smallObjFiles = <Pair<int, ObjPackFile>>[];
     final syncConfig = SyncConfig.getConfig();
-    final limitSize = syncConfig.getActualSmallPackFileMergedLimitSizeInBytes();
-    final limitCount = syncConfig.getActualSmallPackFileLimitCount();
+    final limitSize = syncConfig.getActualMergeSmallPackFileLimitSizeInBytes();
+    final limitCount = syncConfig.getActualMergeSmallPackFileLimitCount();
     final lastIdx = pfs.packFiles.length - 1;
     // 倒序遍历，这样按索引删除时先删索引大的元素不会影响它前面的元素位置
     for(int i = lastIdx; i >= 0; i--) {
@@ -4674,6 +4672,7 @@ abstract class Remote implements ClosableSession {
     pfs.updateContentId(lastObjectsPfsContentId);
     objPfsFindResultMap = await pfs.toFindResultMap();
 
+    App.logger.debug(_TAG, "merged small pack files");
     return true;
   }
 
@@ -4714,9 +4713,9 @@ abstract class Remote implements ClosableSession {
 
     // BEGIN: 删除无用对象2：查询标记为逻辑删除的items，执行物理删除
 
-    final lessLenDel = SyncConfig.getConfig().getActualRemoveBytesFromRealPackFileIfItLessThanInBytes();
-    final limitCount = SyncConfig.getConfig().getActualSmallPackFileLimitCount();
-    final limitSize = SyncConfig.getConfig().getActualSmallPackFileMergedLimitSizeInBytes();
+    final cleanLimitSize = SyncConfig.getConfig().getActualCleanUnusedItemsInPackLimitSizeInBytes();
+    final limitCount = SyncConfig.getConfig().getActualCleanUnusedItemsInPackLimitCount();
+    final singlePackFileLimitSize = SyncConfig.getConfig().getActualMergeSmallPackFileLimitSizeInBytes();
     final objFilesNeedClean = <Pair<int, ObjPackFile>>[];
 
     final lastIdx = pfs.packFiles.length - 1;
@@ -4731,7 +4730,7 @@ abstract class Remote implements ClosableSession {
 
       // 这里的逻辑可以调整，比如如果delLen超过100M，则强制删除，
       // 不过一般不会有那么大的文件，而且随时间退移，旧的pack往往都会被删，所以问题不大
-      if(packFile.len - packFile.delLen < lessLenDel) {
+      if(packFile.len - packFile.delLen < cleanLimitSize) {
         // 如果逻辑可用长度小于指定长度，则需要清理，指定长度应小点，几乎文件快全都逻辑删除了再清，不然频繁清，浪费性能，但频繁清可省空间，所以这其实也是空间换时间
         objFilesNeedClean.add(Pair(i, packFile));
       }
@@ -4780,7 +4779,7 @@ abstract class Remote implements ClosableSession {
       // 初次执行到这里时，新packfile为null，必然创建文件，后续会继续往同一packfile追加，
       // 直到新packfile大小超过limitSize，然后再创建新的packfile。。。如此循环。
       // 所以整体逻辑就是把包含大量已删除元素的packfiles的未删除条目整理出来，拼接到全新的packfiles里，再上传
-      if(newObjPackFile == null || newObjPackFile.len > limitSize) {
+      if(newObjPackFile == null || newObjPackFile.len > singlePackFileLimitSize) {
         // 新建
         final newFileName = ObjPackFileStorage.genPackName();
         // 在pushdir创建，查找时也会从这找，闭环了，操作的是同一个文件
@@ -4838,6 +4837,7 @@ abstract class Remote implements ClosableSession {
     pfs.updateContentId(lastObjectsPfsContentId);
     objPfsFindResultMap = await pfs.toFindResultMap();
 
+    App.logger.debug(_TAG, "cleaned unused items from pack files");
 
   }
 

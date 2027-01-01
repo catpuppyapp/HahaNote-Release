@@ -68,7 +68,7 @@ class SyncConfig {
 
   // 不要直接读此值，使用 getActualSmallPackFileLimitCount()
   // 小objpack文件超过此数量则触发合并，将多个小文件整合为一个大的上传，并删除小的
-  int? smallPackFileLimitCount;
+  int? mergeSmallPackFileLimitCount;
   // 不要直接读此值，使用 getActualSmallPackFileMergedLimitSizeInBytes()
   // 此变量作用如下：
   // 1. 合并小pack的限制大小，小于此大小的pack超过 mergeSmallFilesLimit 个将触发小包合并
@@ -76,12 +76,15 @@ class SyncConfig {
   // 3. 在上传文件时替代 packFileMaxLenInBytes，由于改成上传时一律新建，因此不用从远程下载，
   //    上传的文件必然都是必须上传的，不需要考虑流量浪费的问题了，所以 packFileMaxLenInBytes 以后不用了，
   //    取而代之的是小包合并机制，之前可能同步10次，8次慢，新方法可能同步10次，1次慢，而且这一次不一定比那8次慢总合很多，所以划算。
-  int? smallPackFileMergedLimitSizeInBytes;
+  int? mergeSmallPackFileLimitSizeInBytes;
+
+  // 至少有这个数量，才会删除无用obj
+  int? cleanUnusedItemsInPackLimitCount;
   // 从pack file删除数据时，如果删除后，packFile的大小小于等于此值，则执行删除，否则仅逻辑删除，pack文件保持不动，若后续往pack文件写入数据，则会覆盖旧数据
   // 此值不应太大，尤其网速慢时
-  // use `getActualRemoveBytesFromRealPackFileIfItLessThanInBytes` to get value, it can use app default value when user not set it (when value be null use default)
-  // 用 `getActualRemoveBytesFromRealPackFileIfItLessThanInBytes` 获取值, 能保证用户没设置此值时使用app默认值（值为null时使用默认）
-  int? removeBytesFromRealPackFileIfItLessThanInBytes;
+  // use `getActualxxxx` to get value, it can use app default value when user not set it (when value be null use default)
+  // 用 `getActualxxxx` 获取值, 能保证用户没设置此值时使用app默认值（值为null时使用默认）
+  int? cleanUnusedItemsInPackLimitSizeInBytes;
 
   SyncConfig({
     this.dropboxSingleUploadMaxSizeInBytes,
@@ -97,9 +100,10 @@ class SyncConfig {
     this.logLevel = LogLevel.warn,
     this.devModeOn = false,
     // 这两个不设默认值，null，这样若用户没改过，则一直跟随app内置设置
-    this.smallPackFileLimitCount,
-    this.smallPackFileMergedLimitSizeInBytes,
-    this.removeBytesFromRealPackFileIfItLessThanInBytes,
+    this.mergeSmallPackFileLimitCount,
+    this.mergeSmallPackFileLimitSizeInBytes,
+    this.cleanUnusedItemsInPackLimitCount,
+    this.cleanUnusedItemsInPackLimitSizeInBytes,
   });
 
 
@@ -108,26 +112,30 @@ class SyncConfig {
   Map<String, dynamic> toJson() => _$SyncConfigToJson(this);
 
   // 获取值为null时的默认值
-  int getActualSmallPackFileLimitCount() {
+  int getActualMergeSmallPackFileLimitCount() {
     // 建议为10，至少为2。
     // 若小于等于1，也会触发合并，但会很频繁，没意义，具体没测试，总之此值至少为2。
-    // return smallPackFileLimitCount ?? 2;  // test
-    return smallPackFileLimitCount ?? 10;
+    return mergeSmallPackFileLimitCount ?? 2;
   }
 
-  int getActualSmallPackFileMergedLimitSizeInBytes() {
+  int getActualMergeSmallPackFileLimitSizeInBytes() {
     // 10485760=10MiB, 6291456=6MiB
     // 6MiB同步小的文本文件的话，1万个应该没问题
-    return smallPackFileMergedLimitSizeInBytes ?? 6291456;
+    return mergeSmallPackFileLimitSizeInBytes ?? 6291456;
   }
 
   int getActualDropboxSingleUploadMaxSizeInBytes() {
     return dropboxSingleUploadMaxSizeInBytes ?? _defaultDropboxSingleUploadMaxSizeInBytes;
   }
 
-  int getActualRemoveBytesFromRealPackFileIfItLessThanInBytes() {
-    // return removeBytesFromRealPackFileIfItLessThanInBytes ?? 1200;  // test
-    return removeBytesFromRealPackFileIfItLessThanInBytes ?? 500;
+  int getActualCleanUnusedItemsInPackLimitCount() {
+    // 这个最好设为1，若大于1，会发生只有1个pack且文件全彻底删除时，仍然残留pack的缺陷
+    return cleanUnusedItemsInPackLimitCount ?? 1;
+  }
+
+  int getActualCleanUnusedItemsInPackLimitSizeInBytes() {
+    // 如果一个pack file删除未引用items后，大小小于500KB，则执行清理
+    return cleanUnusedItemsInPackLimitSizeInBytes ?? 500_000;
   }
 
   // 这个只读，不要改，若改，使用update
