@@ -472,7 +472,7 @@ class UpdatedItem {
 
   @override
   String toString() {
-    return 'path: $path, oldOid: $oldOid, newOid: $newOid';
+    return 'path: $path${oldOid.isEmpty ? "" : ", oldOid: $oldOid"}${newOid.isEmpty ? "" : ", newOid: $newOid"}';
   }
 
   @override
