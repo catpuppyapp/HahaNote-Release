@@ -50,11 +50,11 @@ Map<String, dynamic> _$ConflictItemToJson(ConflictItem instance) =>
 
 PushedItem _$PushedItemFromJson(Map<String, dynamic> json) => PushedItem(
   path: json['path'] as String? ?? '',
-  objOid: json['objOid'] as String? ?? '',
+  oid: json['oid'] as String? ?? '',
 );
 
 Map<String, dynamic> _$PushedItemToJson(PushedItem instance) =>
-    <String, dynamic>{'path': instance.path, 'objOid': instance.objOid};
+    <String, dynamic>{'path': instance.path, 'oid': instance.oid};
 
 UpdatedItem _$UpdatedItemFromJson(Map<String, dynamic> json) => UpdatedItem(
   path: json['path'] as String? ?? '',

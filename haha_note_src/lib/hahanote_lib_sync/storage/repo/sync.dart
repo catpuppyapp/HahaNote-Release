@@ -433,9 +433,9 @@ class ConflictItem {
 class PushedItem {
   String path;
   // 推送的那个版本的obj的hash
-  String objOid;
+  String oid;
 
-  PushedItem({this.path = '', this.objOid = ''});
+  PushedItem({this.path = '', this.oid = ''});
 
 
   factory PushedItem.fromJson(Map<String, dynamic> json) => _$PushedItemFromJson(json);
@@ -444,17 +444,17 @@ class PushedItem {
 
   @override
   String toString() {
-    return 'path: $path, objOid: $objOid';
+    return 'path: $path, oid: $oid';
   }
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
           other is PushedItem && runtimeType == other.runtimeType &&
-              path == other.path && objOid == other.objOid;
+              path == other.path && oid == other.oid;
 
   @override
-  int get hashCode => Object.hash(path, objOid);
+  int get hashCode => Object.hash(path, oid);
 }
 
 @myJsonSerializable
@@ -1282,7 +1282,7 @@ Future<SyncResult> doSync(
     // x 废弃，若出错，会尝试回滚，不用修改时间判断了）推送文件后，更新下最后同步时间，不然下次拉取还会下载这个file info
     // await repo.updateLastSyncTime(tempDir);
 
-    syncResult.result.addPushedItem(PushedItem(path: fileInfoForPush.path, objOid: node.oid.shortValue()));
+    syncResult.result.addPushedItem(PushedItem(path: fileInfoForPush.path, oid: node.oid.shortValue()));
 
     // 新删除的东西，remote的pfs实例此时还没更新，所以到后面检测workdir删除的文件时，跳过即可，先记录下来，到时候才能跳过
     if(node.oid.value == VersionOid.deleted.value) {
@@ -1309,7 +1309,7 @@ Future<SyncResult> doSync(
     // x 废弃，若出错，会尝试回滚，不用修改时间判断了）推送文件后，更新下最后同步时间，不然下次拉取还会下载这个file info
     // await repo.updateLastSyncTime(tempDir);
 
-    syncResult.result.addPushedItem(PushedItem(path: fileInfoForPush.path, objOid: node.oid.shortValue()));
+    syncResult.result.addPushedItem(PushedItem(path: fileInfoForPush.path, oid: node.oid.shortValue()));
   }
 
 
@@ -1873,7 +1873,7 @@ Future<SyncResult> doSync(
 
     await remote.addRefToObj(objOid);
 
-    syncResult.result.addPushedItem(PushedItem(path: relativePathUnixStr, objOid: objOid.shortValue()));
+    syncResult.result.addPushedItem(PushedItem(path: relativePathUnixStr, oid: objOid.shortValue()));
   }
 
   App.logger.debug(_TAG, "#doSync(): findLocalChanges start at: ${DateTime.timestamp().millisecondsSinceEpoch}");
@@ -1979,7 +1979,7 @@ Future<SyncResult> doSync(
           // await repo.updateLastSyncTime(tempDir);
 
           final String relativePathUnix = path;
-          syncResult.result.addPushedItem(PushedItem(path: relativePathUnix, objOid: objOid.shortValue()));
+          syncResult.result.addPushedItem(PushedItem(path: relativePathUnix, oid: objOid.shortValue()));
 
           // 这里记录的并不是本地文件删除前的hash，因为已经删除了，无从得知其hash，所以记录的是远程当前最新节点，按理来说应该记录本地的file info的最新节点，但还得解析，所以算了，用远程最新节点凑合下吧
           syncResult.result.addDeletedItem(DeletedItem(path: relativePathUnix, oldOid: remoteLatestOidBeforeAddDeletedNode.shortValue()));
