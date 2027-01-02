@@ -560,14 +560,14 @@ export default function App() {
         e.preventDefault();
 
         if (viewRef.current) {
-          undo(viewRef.current);
+          doUndo();
         }
       } else if (key === "y" || (e.shiftKey && key === "z")) {
         // ctrl+y or ctrl+shift+z
         e.preventDefault();
 
         if (viewRef.current) {
-          redo(viewRef.current);
+          doRedo();
         }
       } else if (key === "p" && e.altKey) {
         // ctrl+alt+p, preview md
@@ -882,6 +882,34 @@ export default function App() {
     view.focus();
   }
 
+  function canUndo(viewState) {
+    return undoDepth(viewState) > 0
+  }
+
+  function canRedo(viewState) {
+    return redoDepth(viewState) > 0
+  }
+  
+  const doUndo = async () => {
+    const view = viewRef.current;
+    if (!view || !canUndo(view.state)) {
+      return;
+    }
+    await savePos({ saveConfig: false })
+    undo(view)
+    restorePos()
+  }
+
+  const doRedo = async () => {
+    const view = viewRef.current;
+    if (!view || !canRedo(view.state)) {
+      return;
+    }
+    await savePos({ saveConfig: false })
+    redo(view)
+    restorePos()
+  }
+
   return (
     <div className="app">
       <header className="toolbar">
@@ -931,17 +959,9 @@ export default function App() {
           <button
             title={i18n.t('undo')}
             aria-label={i18n.t('undo')}
-            disabled={!viewRef.current || undoDepth(viewRef.current.state) === 0}
+            disabled={!viewRef.current || !canUndo(viewRef.current.state)}
             onMouseDown={(e) => e.preventDefault()}
-            onClick={async () => {
-              const view = viewRef.current;
-              if(!view) {
-                return;
-              }
-              await savePos({saveConfig: false})
-              undo(viewRef.current)
-              restorePos()
-            }}
+            onClick={doUndo}
           >
             <Undo2 size={btnSize} />
           </button>
@@ -950,16 +970,8 @@ export default function App() {
             title={i18n.t('redo')}
             aria-label={i18n.t('redo')}
             onMouseDown={(e) => e.preventDefault()}
-            disabled={!viewRef.current || redoDepth(viewRef.current.state) === 0}
-            onClick={async () => {
-              const view = viewRef.current;
-              if (!view) {
-                return;
-              }
-              await savePos({saveConfig: false})
-              redo(viewRef.current)
-              restorePos()
-            }}
+            disabled={!viewRef.current || !canRedo(viewRef.current.state)}
+            onClick={doRedo}
           >
             <Redo2 size={btnSize} />
           </button>
