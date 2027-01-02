@@ -678,7 +678,9 @@ export default function App() {
     });
   }
 
-  async function savePos() {
+  // if saveConfig true, will write to disk, else only save to config in memory
+  // 注：默认参数传入时会解构覆盖默认值，传空对象，即解构空对象然后和默认值合并，最终就会使用默认值
+  async function savePos({saveConfig = true} = {}) {
     const view = viewRef.current;
     if (!view || !filePath) return;
 
@@ -692,7 +694,9 @@ export default function App() {
       timestamp: Date.now()
     };
 
-    await config.save();
+    if(saveConfig) {
+      await config.save();
+    }
   }
 
   function handleZoom(type, delta) {
@@ -929,10 +933,15 @@ export default function App() {
             aria-label={i18n.t('undo')}
             disabled={!viewRef.current || undoDepth(viewRef.current.state) === 0}
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() =>
-              viewRef.current &&
+            onClick={() => {
+              const view = viewRef.current;
+              if(!view) {
+                return;
+              }
+              savePos({saveConfig: false})
               undo(viewRef.current)
-            }
+              restorePos()
+            }}
           >
             <Undo2 size={btnSize} />
           </button>
@@ -942,10 +951,15 @@ export default function App() {
             aria-label={i18n.t('redo')}
             onMouseDown={(e) => e.preventDefault()}
             disabled={!viewRef.current || redoDepth(viewRef.current.state) === 0}
-            onClick={() =>
-              viewRef.current &&
+            onClick={() => {
+              const view = viewRef.current;
+              if (!view) {
+                return;
+              }
+              savePos({saveConfig: false})
               redo(viewRef.current)
-            }
+              restorePos()
+            }}
           >
             <Redo2 size={btnSize} />
           </button>
