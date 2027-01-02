@@ -933,12 +933,12 @@ export default function App() {
             aria-label={i18n.t('undo')}
             disabled={!viewRef.current || undoDepth(viewRef.current.state) === 0}
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
+            onClick={async () => {
               const view = viewRef.current;
               if(!view) {
                 return;
               }
-              savePos({saveConfig: false})
+              await savePos({saveConfig: false})
               undo(viewRef.current)
               restorePos()
             }}
@@ -951,12 +951,12 @@ export default function App() {
             aria-label={i18n.t('redo')}
             onMouseDown={(e) => e.preventDefault()}
             disabled={!viewRef.current || redoDepth(viewRef.current.state) === 0}
-            onClick={() => {
+            onClick={async () => {
               const view = viewRef.current;
               if (!view) {
                 return;
               }
-              savePos({saveConfig: false})
+              await savePos({saveConfig: false})
               redo(viewRef.current)
               restorePos()
             }}
